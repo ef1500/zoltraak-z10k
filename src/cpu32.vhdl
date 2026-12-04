@@ -253,6 +253,23 @@ entity cpu32 is
     dbg_out : out std_logic_vector(31 downto 0));
 end entity cpu32;
 
+-- TODO
+-- I definitely need to get the synthesis together. Vivado throws a temper-tantrum whenever I try to make it faster, and it just seems to be getting worse and worse
+-- so I'll have to optimize it. i was losing my mind the other night cause of it.
+-- Additionally, I'll have to hook up a proper memory. I'll read some papers and textbooks for the best way to do that, and I'll try to reduce latency.
+-- That'll change the numbers so I'll have to rerun a lotta stuff. HUGE FROWN :(
+-- I'm gonna implement my experimental ideas and see if it works or not
+-- If it doesn't, I'll just revert back. Some stuff might work, others might not
+-- I want to preserve the simplistic nature of this OoO core while also squeezing a crapton of throughput from it. (I'm a huge fan of throughput)
+-- If I have time this weekend I'll write alu32 so it's generic as well. 
+
+-- If I'm rerunning like everything, I'll change the names of some of the benches in colemark2k so they aren't like spec cause I know
+-- someone's gonna get on my case if I don't do it. Again, the bench is how it does with use cases most similar to what I'd use the core for
+-- it's not a bajillion dollar liscenced bencher, it's my own little thing and I don't expect others to use it.
+
+-- Basically, my plan for the weekend (if time allows) is to make the core more functional, potentially get vivado to stop smoking crack, 
+-- and to hopefully get it pretty quick on an FPGA. might require some additional pipelining and some cleverness.
+
 architecture rtl of cpu32 is
   -- (PROFESSOR) RV32I opcodes
   constant OPC_OP     : std_logic_vector(6 downto 0) := "0110011";
@@ -308,6 +325,7 @@ architecture rtl of cpu32 is
     mq_cnt, cs_cnt  : natural range 0 to W;
     mq_slot, cs_slot : slot_list;
     ctl             : integer range -1 to W-1;    -- branch/jalr that resolves in rename this cycle
+    -- nonchain        : std_logic; -- is this instruction NOT part of a chain?
   end record;
 
   -- Is physical register t landing on the CDB right now? (and with what value)
@@ -355,6 +373,55 @@ architecture rtl of cpu32 is
   --               this cycle, so a branch that's ready here waits one cycle
   --   og_n:       slots the open group already has (new ones go after it)
   --   og_br:      it's holding a station branch, so nothing else goes in
+
+  -- Note: When I start chainratting, I'll need to add a few extra bits to the R+RAT
+  -- What I mean by this is that Sometimes certain chains depend on each other.
+  -- I may introduct chaintwining, which is reordering chains in addition to just
+  -- raw registers.
+  -- Another thing, a flag bit in the meantime would allow for the R+RAT to know
+  -- which instructions are standalones, instead of chains. If there's only standalones
+  -- in the baby queue, we can commit early, and get on with other instructions quicker.
+  -- Another potential optimization would be chaincaching, though I've really gotta think
+  -- on that one.
+  -- Other ideas include:
+  -- CAT (Chain Allocation Table) to allocate blocks of registers at once instead of
+  -- one at a time. Would go hand-in-hand with the ChainCache:tm:, likely.
+  -- Chaintagging is essentially what I'm doing, assigning deptags to entire chains.
+  -- like so
+  -- say we encounter a chain, c1, which consists of
+  -- a p1, p2, p4
+  -- b p5, p1, p3
+  -- c p6, p5, p7
+  -- [other instructions]
+  -- then we have another chain later on, c2,
+  -- e p8, p1, p5
+  -- f p9, p6, p6
+  -- so deptags go as such:
+  -- RS     | RS#
+  -- c1, c2 | 1
+  -- And asuming we've got a good mixture (i = standalone instruction)
+  -- RS     | RS#
+  -- c1.1, c1.2 | 1
+  -- c2.1, i1 | 2 
+  -- i2, c3 | 3
+  ---- BUT WAIT!!!!!!! chains take longer. Single instructions don't.
+  -- They don't have to go in order. 
+  -- it should moreso look like
+  -- c1.1, c1.2 executed on ALU1
+  -- c2.1, c3 executed on ALU2
+  -- i1 on ALU3
+  -- i2 on ALU4
+  -- oh, idea, chainstation. I'll think about it.
+  -- cs could also just commit all standalones in the CS, but force Chains to take the longer path.
+  -- hmm.. also need to account for chains which include halu instructions in them. Riht now
+  -- they're a big blocker in my IPC. I think what I'll do is extend the CDB to yell at the RS
+  -- basically saying "I FINISHED MULTIPLYING HERES THE REGISTER/VALUE" and the ones that need that dep
+  -- take it. Unsure how effective that would be but it may work.
+  -- If I implemented a seperate Chainstation:tm: then the CDB can let other instructions through the standard
+  -- reservation station system without having to wait for the whole chain to finish.
+  -- There would then be a mux going into each ALU so the Chainstation or reservation station can be selected.
+  -- it's a preliminary idea.
+  -- I may get to it this weekend or something. Just wanted to compose my thoughts before I forget.
   function rename(hold, train_busy : std_logic;
                   lv : std_logic_vector(0 to W-1); d : dec_arr; rat : tag_arr;
                   rdy : std_logic_vector; prod : stn_arr; cv : std_logic_vector; ct : tag_arr;
@@ -1097,6 +1164,10 @@ begin
   ------------------------------------------------ reservation stations
   -- RS1..RS4 end in an ALU, RS5..RS7 in a heavy ALU. Same entry, same
   -- issue rule, only the box at the end is different.
+  -- Optimizationwise, I am considering potentially a method for in flight deps to pull from one another 
+  -- on the fly. It would be a ***SLIGHT*** departure from my more simple architecture,
+  -- but all it would really entail is treating the reservation stations as a baby register file
+  -- again, experimental.
   rs_g : for k in 0 to NRS-1 generate
     signal head : rs_entry_t;
     signal a, b, result, ex_result, br_tgt, ret_tgt : word_t;
@@ -1288,6 +1359,8 @@ begin
   -- closes, then the whole thing goes into the baby queue in one push.
   -- No room left once it's full or it's holding a station branch (that
   -- only happens while the baby queue is too full to take it).
+  -- Note: In the future, once I add the nonchain bit to the R+RAT
+  -- then we'll be able to perform early commit iff everybody in the CS is a nonchain.
   og       <= unpack_grp(og_q);
   ogm      <= append(og, rn, dec, gid_ctr);
   og_close <= to_std(ogm.n > 0) and not grp_full and not flush_now and
