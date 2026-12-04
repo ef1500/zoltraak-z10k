@@ -21,7 +21,7 @@ South Dakota School of Mines &amp; Technology
 
 ---
 
-Zoltraak is a 3-wide, speculative, out-of-order RV32I core that **commits in groups**. Instead of retiring instructions one by one from a reorder buffer, it keeps in-flight instructions in order by group, holds results only for the group at the head (the *commit station*), and retires that whole group in one cycle. On Embench-IoT it does 85% of the work per clock of Berkeley's SonicBOOM in its 3-wide configuration.
+Zoltraak is a 3-wide, out-of-order RV32I core that **commits in groups**. Instead of retiring instructions one by one from a reorder buffer, it keeps in-flight instructions in order by group, holds results only for the group at the head (the *commit station*), and retires that whole group in one cycle. 
 
 I designed it from my own sketches (shown [below](#from-sketch-to-silicon)) and wrote it in VHDL. It runs on a Nexys A7-100T FPGA and passes CoreMark, Embench-IoT and my own 25-kernel suite, colemark2k.
 
@@ -50,13 +50,13 @@ A conventional out-of-order core keeps every in-flight instruction in a reorder 
 - **Rename** puts every instruction that has to land somewhere into the *open group*. That covers anything that writes a register, any store, and any branch that couldn't resolve at rename. A group has 6 slots.
 - **Closing a group.** A group closes when it's full, when it takes a branch that has to go to a station (always its last slot), or when it's at the head with nothing new arriving. It then waits in the *Baby Queue*.
 - **The commit station (CS)** is the group at the head of the Baby Queue. Results come into its slots off the CDB. Once every slot has executed, the whole group commits to the physical register file at once, and the retirement RAT points at it. A group can commit every cycle.
-- **The rule everything else rests on:** an instruction only executes when its group is the CS, or the next group while the CS commits. So nothing younger than an unresolved branch ever runs, and three things follow:
+- **Note:** an instruction only executes when its group is the CS, or the next group while the CS commits. So nothing younger than an unresolved branch ever runs, and three things follow:
   - **Stores write memory right away**, so there's no store buffer.
   - **Loads never need forwarding** from a store.
   - **The PRF only ever holds committed values.** Consumers read results that have executed but not committed straight out of the CS.
 - **Flush is cheap.** When a mispredicted station branch commits, everything left in the stations, the memory queue and the Baby Queue is younger, so it's all cleared. The branch was the last thing in its group, so the retirement RAT is already the correct RAT. Every register it doesn't point at is free, and the flight list is simply dumped.
 
-**How this differs from a ROB.** The Baby Queue still does a ROB's bookkeeping. For each in-flight instruction, in order, it keeps the architectural register and the new and old physical tags: up to 4 groups of 6 slots. What changes:
+**How this differs from a ROB.** The Baby Queue does a small amount of an ROB's bookkeeping. For each in-flight instruction, in order, it keeps the architectural register and the new and old physical tags: up to 4 groups of 6 slots. What changes:
 - **Results:** they are held only for the head group's 6 slots, not for every in-flight instruction.
 - **Execution:** it never runs more than two groups deep.
 - **Retirement:** it happens a whole group at a time.
