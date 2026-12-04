@@ -7,7 +7,7 @@
 South Dakota School of Mines &amp; Technology
 </p>
 
-<p><i>An out-of-order RISC-V core that never executes past an unresolved branch, beating NaxRiscv per clock on the same binaries/i></p>
+<p><i>An out-of-order RISC-V core that never executes past an unresolved branch, beating NaxRiscv per clock on the same binaries</i></p>
 
 
 <p><i>"It's ordinary reordering logic"</i></p>
