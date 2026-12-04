@@ -7,7 +7,7 @@
 South Dakota School of Mines &amp; Technology
 </p>
 
-<p><i>A ROBless out-of-order RISC-V core within 5% of Berkeley's SonicBOOM in IPC</i></p>
+<p><i>A ROBless out-of-order RISCV32 achieving 85% of SonicBOOM's (RISCV64) cycle performance, and within 5% of its IPC.</i></p>
 
 <p><i>"It's ordinary reordering logic"</i></p>
 
