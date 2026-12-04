@@ -7,7 +7,7 @@
 South Dakota School of Mines &amp; Technology
 </p>
 
-<p><i>A group-commit out-of-order RV32 core with 85% of SonicBOOM's per-clock performance on Embench-IoT</i></p>
+<p><i>An out-of-order RISC-V core that never executes past an unresolved branch, beating NaxRiscv per clock on the same binaries/i></p>
 
 
 <p><i>"It's ordinary reordering logic"</i></p>
@@ -26,24 +26,6 @@ Zoltraak is a 3-wide, speculative, out-of-order RV32I core that **commits in gro
 I designed it from my own sketches (shown [below](#from-sketch-to-silicon)) and wrote it in VHDL. It runs on a Nexys A7-100T FPGA and passes CoreMark, Embench-IoT and my own 25-kernel suite, colemark2k.
 
 > **Where it started.** Zoltraak began as a CENG 325 assignment at South Dakota School of Mines &amp; Technology: a single-cycle, in-order RV32I core, with the ALU from an earlier project. The out-of-order design is my own work on top of it. The top-level entity's ports and bus protocol are still the assignment's, and the few lines in `cpu32.vhdl` that came with it are marked `(PROFESSOR)`. The course's assignment text, testbench and provided components are not in this repository.
-
-| per-clock performance, relative to SonicBOOM | Zoltraak | SonicBOOM (LargeBoomV3) |
-|---|---|---|
-| **Embench-IoT 1.0**, geomean of 19 benches | **0.85×** | 1.00× |
-| CoreMark/MHz, the same 10-iteration run in simulation | **5.48** | 5.82 |
-| colemark2k (my own suite), geomean of the 22 benches without carryless multiply, SonicBOOM warm | **1.03×** | 1.00× |
-
-Per-clock performance here is SonicBOOM's cycles divided by Zoltraak's for the same work, and above 1× means Zoltraak needs fewer cycles. It is not IPC: the two cores run different ISAs, so they execute different numbers of instructions for the same program. Details are under [Results](#results).
-
-### What the headline measures
-
-- **The number.** For each of Embench-IoT 1.0's 19 benchmarks, SonicBOOM's cycles divided by Zoltraak's cycles. The geomean of the 19 ratios is 0.8524. Zoltraak needs fewer cycles on 6 of the 19.
-- **The work.** Embench's C, unmodified, built with the same GCC 15.2 at the same `-O2` flags for both cores. Verified w/ Embench's own `verify_benchmark`. 
-- **The opponent.** Chipyard's `LargeBoomV3Config`: SonicBOOM in its 3-wide configuration, the same width as Zoltraak, with 32 KB L1 caches, an L2 and DRAMSim2, in Verilator.
-- **The ISA.** Zoltraak runs `rv32i` + Zmmul. SonicBOOM has no RV32 build, so it runs `rv64i` + Zmmul. RV32 makes Zoltraak slower on 64-bit arithmetic (it gets 0.40× on aha-mont64), so this difference works against Zoltraak.
-- **The memory, which favours Zoltraak.** Zoltraak runs from single-cycle instruction and data memories with no caches, so a load never waits. SonicBOOM's caches are warm after the warm-up run, but its loads still go through its L1.
-- **Per clock, not per second.** These are cycle counts. Zoltraak runs at 16 MHz on an FPGA, and nothing here compares clock speeds.
-- **How Zoltraak was measured.** Embench needs more memory than the board has, so Zoltraak's RTL ran in Verilator, synthesized to Verilog by GHDL, with the board harness's bus rules. Before any Embench run, that simulation was checked against the board on three colemark2k runs and matched it cycle for cycle.
 
 <div align="center">
 <img src="docs/zoltraak_z10k.svg" alt="Zoltraak Z10k block diagram" width="100%">
