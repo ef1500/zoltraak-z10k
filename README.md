@@ -292,7 +292,7 @@ A paper is in preparation. Until it's out, please cite this repository:
   author       = {Christopher J. Cole},
   title        = {Zoltraak {Z10k}: A Group-Commit Out-of-Order {RISC-V} Core},
   year         = {TBD},
-  howpublished = {\url{https://github.com/TBD/zoltraak-z10k}},
+  howpublished = {\url{https://github.com/ef1500/zoltraak-z10k}},
   note         = {Paper in preparation}
 }
 ```
