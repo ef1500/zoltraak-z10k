@@ -268,6 +268,7 @@ The full lineage BibTeX is located in [`docs/references.bib`](docs/references.bi
 ### Further Work
 - Caches and stuff
 - Making the timing not suck (mostly the PRF's fault)
+  - the HALUs also cause a lotta lag. Cutting down to one really helped but ipc tanked.
 - Tightening my bench suite
 - SIMD extensions / Vector Unit
 
