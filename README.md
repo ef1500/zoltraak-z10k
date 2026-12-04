@@ -9,7 +9,6 @@ South Dakota School of Mines &amp; Technology
 
 <p><i>A group-commit out-of-order RV32 core with 85% of SonicBOOM's per-clock performance on Embench-IoT</i></p>
 
-<p><sub>3-wide vs. 3-wide, the same C. Zoltraak runs RV32 from single-cycle memory; SonicBOOM runs RV64 with warm caches. <a href="#what-the-headline-measures">Exactly what was measured</a>.</sub></p>
 
 <p><i>"It's ordinary reordering logic"</i></p>
 
@@ -39,10 +38,10 @@ Per-clock performance here is SonicBOOM's cycles divided by Zoltraak's for the s
 ### What the headline measures
 
 - **The number.** For each of Embench-IoT 1.0's 19 benchmarks, SonicBOOM's cycles divided by Zoltraak's cycles. The geomean of the 19 ratios is 0.8524. Zoltraak needs fewer cycles on 6 of the 19.
-- **The work.** Embench's C, unmodified, built with the same GCC 15.2 at the same `-O2` flags for both cores. Every run passes Embench's own `verify_benchmark`. The timed region is Embench's own: it starts after one untimed warm-up run of the benchmark.
+- **The work.** Embench's C, unmodified, built with the same GCC 15.2 at the same `-O2` flags for both cores. Verified w/ Embench's own `verify_benchmark`. 
 - **The opponent.** Chipyard's `LargeBoomV3Config`: SonicBOOM in its 3-wide configuration, the same width as Zoltraak, with 32 KB L1 caches, an L2 and DRAMSim2, in Verilator.
 - **The ISA.** Zoltraak runs `rv32i` + Zmmul. SonicBOOM has no RV32 build, so it runs `rv64i` + Zmmul. RV32 makes Zoltraak slower on 64-bit arithmetic (it gets 0.40× on aha-mont64), so this difference works against Zoltraak.
-- **The memory, which favours Zoltraak.** Zoltraak runs from single-cycle instruction and data memories with no caches, so a load never waits. SonicBOOM's caches are warm after the warm-up run, but its loads still go through its L1. This is the main caveat on the comparison.
+- **The memory, which favours Zoltraak.** Zoltraak runs from single-cycle instruction and data memories with no caches, so a load never waits. SonicBOOM's caches are warm after the warm-up run, but its loads still go through its L1.
 - **Per clock, not per second.** These are cycle counts. Zoltraak runs at 16 MHz on an FPGA, and nothing here compares clock speeds.
 - **How Zoltraak was measured.** Embench needs more memory than the board has, so Zoltraak's RTL ran in Verilator, synthesized to Verilog by GHDL, with the board harness's bus rules. Before any Embench run, that simulation was checked against the board on three colemark2k runs and matched it cycle for cycle.
 
@@ -141,6 +140,8 @@ All 19 benchmarks, the C unmodified, each verified by Embench's own `verify_benc
 
 My own suite of 25 kernels in [`colemark2k/`](colemark2k), each with 17 speed instances checked against a golden output. Geomeans of the per-bench means, cold runs (from reset). Zoltraak's numbers are from the board, all 725 runs passing. Results: [`logs/colemark2k`](logs/colemark2k).
 
+These were mostly to test my own personal use cases, as well as to test the carryless multiply units which the heavy alus have.
+
 > **These are not SPEC benchmarks.** Some kernels share their names with SPEC CPU programs: `astar`, `sjeng`, `gzip`, `libquantum`, `hmmer` and `espresso`. Each is a small kernel I wrote myself, modelled on what that program does (A\* search, alpha-beta game-tree search, LZ77 and Huffman, quantum gate simulation, profile-HMM Viterbi, two-level logic minimization). None of them contains SPEC code, and their results are not comparable to SPEC scores. Likewise, `libavif` is named after the AOMedia library but is my own small AVIF-style encode and decode, with none of the library's code.
 
 `polyxor32` is an altered 32-bit port of Orson Peters' [PolyXOR128](https://github.com/orlp/polyxor), used under the zlib licence. Its licence notice is at the top of [`polyxor32.c`](colemark2k/polyxor32.c).
@@ -149,13 +150,15 @@ Each instance runs twice: *cold*, straight from reset, and *warm*, run again str
 
 | core | IPC (own ISA, cold) | speedup vs BOOM, cold, all 25 | cold, without the 3 clmul benches | warm, all 25 | warm, without the 3 clmul benches |
 |---|---|---|---|---|---|
-| **Zoltraak** | **1.650** | **1.49×** | **1.10×** | **1.40×** | **1.03×** |
-| SonicBOOM (LargeBoomV3) | 1.524 | 1.00× | 1.00× | 1.00× | 1.00× |
-| NaxRiscv | 1.156 | 0.80× | 0.79× | 0.83× | 0.82× |
-| VexRiscv | 0.825 | 0.57× | 0.56× | 0.54× | 0.53× |
+| **Zoltraak** | **1.650** | **1.47×** | **1.09×** | **1.40×** | **1.03×** |
+| SonicBOOM (LargeBoomV3) | 1.531 | 1.00× | 1.00× | 1.00× | 1.00× |
+| NaxRiscv | 1.170 | 0.81× | 0.80× | 0.84× | 0.83× |
+| VexRiscv | 0.826 | 0.57× | 0.55× | 0.54× | 0.53× |
 | PicoRV32 | 0.275 | 0.19× | 0.18× | 0.18× | 0.17× |
 
-Speedup is the geomean over benches of the mean per-instance cycle ratio.
+All figures are computed from the CSVs in [`logs/colemark2k`](logs/colemark2k):
+- **Speedup vs BOOM:** for each instance, BOOM's cycles divided by that core's cycles. These ratios are averaged within each bench, then the geomean is taken over the benches.
+- **IPC:** the geomean over benches of each bench's median IPC, from the core's own retired-instruction count.
 
 ### CoreMark
 
@@ -203,26 +206,34 @@ On the three colemark2k kernels built on carryless multiply, Zoltraak runs a sin
 
 ## FPGA implementation
 
-**Board build** (Nexys A7-100T, XC7A100T-1CSG324C, Vivado 2026.1):
+There are two different Vivado builds of Zoltraak, and their numbers differ for that reason.
+
+**1. The board build** (`prf_16_cm`). This is the core inside the board harness, on the Nexys A7-100T (XC7A100T-1CSG324C), with Vivado 2026.1. It is the build that ran every board result in this README.
 
 | | |
 |---|---|
-| clock | 16 MHz, timing met with 1.563 ns slack (fmax ~16MHz) |
-| core LUTs | 39,062, 5,224 of them used as LUTRAM |
+| clock | 16 MHz, met with +1.563 ns slack. 17 MHz fails (−1.529 ns). |
+| core LUTs | 39,062 (61.6% of the chip), 5,224 of them used as LUTRAM |
 | core flip-flops | 9,682 (7.6%) |
 | DSPs | 12 |
 | block RAM | 0 |
-| critical path | 60.1 ns, 61 logic levels |
+| critical path | 60.09 ns, 61 logic levels |
+| CoreMark, measured on the board | 87.59 iterations/s, 5.47 CoreMark/MHz (1000 iterations) |
 
-The board build stores the PRF and the predictor tables in LUTRAM.
+The PRF and the predictor tables are stored in LUTRAM.
 
-**Next to NaxRiscv and VexRiscv on the same part:** each core built on its own with the same flow, at the fastest clock it met.
+**2. Next to NaxRiscv and VexRiscv** (out of context). Each core is built alone on the same part, with the same flow and default settings, and no harness or pins. Each is shown at the fastest whole-MHz clock it met; the next target up failed.
 
-| core | clock | LUTs | FFs | BRAM36 | CoreMark/MHz | CoreMark/s |
-|---|---|---|---|---|---|---|
-| Zoltraak | 15 MHz | 36,685 | 9,615 | 0 | 5.48 | 82 |
-| NaxRiscv | 105 MHz | 12,847 | 7,978 | 24 | 4.64 | 488 |
-| VexRiscv | 145 MHz | 1,809 | 1,314 | 7 | 2.62 | 379 |
+| core | clock met | next target (fails) | LUTs (as RAM) | FFs | BRAM36 | DSPs | CoreMark/MHz | CoreMark/s at that clock |
+|---|---|---|---|---|---|---|---|---|
+| Zoltraak | 15 MHz | 16 MHz (−1.309 ns) | 36,685 (5,224) | 9,615 | 0 | 12 | 5.48 | 82 |
+| NaxRiscv | 105 MHz | 110 MHz (−0.088 ns) | 12,847 (3,195) | 7,978 | 24 | 4 | 4.64 | 488 |
+| VexRiscv | 145 MHz | 150 MHz (−0.024 ns) | 1,809 (0) | 1,314 | 7 | 4 | 2.62 | 379 |
+
+How to read these two tables together:
+- **Why Zoltraak's numbers differ between them.** They are separate Vivado runs with different surroundings: the board build places the core next to the harness, and the out-of-context build places it alone. So the clock and LUT counts differ by build. This core's met clock varies by about ±1 MHz between runs.
+- **Where the CoreMark figures come from.** CoreMark/MHz in the second table is the 10-iteration simulation run, the same for every core. CoreMark/s there is CoreMark/MHz × clock, not a measurement. The only measured CoreMark/s is the board's 87.59.
+- **Memory isn't counted the same way.** NaxRiscv's and VexRiscv's counts include their caches, which are most of their BRAM. Zoltraak has no caches, and its single-cycle memories sit outside the core, so they aren't counted. In the board build they take 10,801 LUTs.
 
 ## Verification
 
