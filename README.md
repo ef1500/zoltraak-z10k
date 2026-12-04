@@ -229,8 +229,7 @@ src/          the core: cpu32.vhdl (top), ooo_pkg.vhdl (sizes), bpred, ras,
               alu32, halu32 + kclmul + lsmul (heavy ALU), wide_fifo, zreg, ...
 colemark2k/   the colemark2k benchmark sources
 logs/         coremark, embench and colemark2k results for every core
-docs/         the block diagram (zoltraak_z10k.svg) and the script that draws it,
-              lineage.md (prior work) and references.bib
+docs/         the block diagram (zoltraak_z10k.svg) and references.bib
 ancillary/    the original sketches and whiteboard
 ```
 
