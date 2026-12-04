@@ -7,7 +7,9 @@
 South Dakota School of Mines &amp; Technology
 </p>
 
-<p><i>A ROBless out-of-order RISCV32 core achieving 85% of SonicBOOM's (RISCV64) cycle performance, and within 5% of its IPC.</i></p>
+<p><i>A group-commit out-of-order RV32 core with 85% of SonicBOOM's per-clock performance on Embench-IoT</i></p>
+
+<p><sub>3-wide vs. 3-wide, the same C. Zoltraak runs RV32 from single-cycle memory; SonicBOOM runs RV64 with warm caches. <a href="#what-the-headline-measures">Exactly what was measured</a>.</sub></p>
 
 <p><i>"It's ordinary reordering logic"</i></p>
 
@@ -20,20 +22,29 @@ South Dakota School of Mines &amp; Technology
 
 ---
 
-Zoltraak is a 3-wide, speculative, out-of-order RV32I core with **no reorder buffer**. It retires instructions in groups through a *commit station* instead. On Embench-IoT its IPC is within 5% of Berkeley's SonicBOOM (LargeBoomV3), and on CoreMark its per-clock score is within 6%.
+Zoltraak is a 3-wide, speculative, out-of-order RV32I core that **commits in groups**. Instead of retiring instructions one by one from a reorder buffer, it keeps in-flight instructions in order by group, holds results only for the group at the head (the *commit station*), and retires that whole group in one cycle. On Embench-IoT it does 85% of the work per clock of Berkeley's SonicBOOM in its 3-wide configuration.
 
 I designed it from my own sketches (shown [below](#from-sketch-to-silicon)) and wrote it in VHDL. It runs on a Nexys A7-100T FPGA and passes CoreMark, Embench-IoT and my own 25-kernel suite, colemark2k.
 
 > **Where it started.** Zoltraak began as a CENG 325 assignment at South Dakota School of Mines &amp; Technology: a single-cycle, in-order RV32I core, with the ALU from an earlier project. The out-of-order design is my own work on top of it. The top-level entity's ports and bus protocol are still the assignment's, and the few lines in `cpu32.vhdl` that came with it are marked `(PROFESSOR)`. The course's assignment text, testbench and provided components are not in this repository.
 
-| | Zoltraak | SonicBOOM (LargeBoomV3) |
+| per-clock performance, relative to SonicBOOM | Zoltraak | SonicBOOM (LargeBoomV3) |
 |---|---|---|
-| Embench-IoT IPC (geomean, 19 benches) | **1.61** | 1.68 |
-| colemark2k IPC (geomean, 25 benches) | **1.650** | 1.524 |
-| CoreMark/MHz | **5.47** on the board, 1000 iterations | 5.82 in simulation (6.2 published) |
-| Embench-IoT speedup vs BOOM (cycles) | **0.85×** | 1.00× |
+| **Embench-IoT 1.0**, geomean of 19 benches | **0.85×** | 1.00× |
+| CoreMark/MHz, the same 10-iteration run in simulation | **5.48** | 5.82 |
+| colemark2k (my own suite), geomean of the 22 benches without carryless multiply, SonicBOOM warm | **1.03×** | 1.00× |
 
-BOOM runs RV64, so its IPC counts RV64 instructions. The speedup row compares cycles for the same work. Details are under [Results](#results).
+Per-clock performance here is SonicBOOM's cycles divided by Zoltraak's for the same work, and above 1× means Zoltraak needs fewer cycles. It is not IPC: the two cores run different ISAs, so they execute different numbers of instructions for the same program. Details are under [Results](#results).
+
+### What the headline measures
+
+- **The number.** For each of Embench-IoT 1.0's 19 benchmarks, SonicBOOM's cycles divided by Zoltraak's cycles. The geomean of the 19 ratios is 0.8524. Zoltraak needs fewer cycles on 6 of the 19.
+- **The work.** Embench's C, unmodified, built with the same GCC 15.2 at the same `-O2` flags for both cores. Every run passes Embench's own `verify_benchmark`. The timed region is Embench's own: it starts after one untimed warm-up run of the benchmark.
+- **The opponent.** Chipyard's `LargeBoomV3Config`: SonicBOOM in its 3-wide configuration, the same width as Zoltraak, with 32 KB L1 caches, an L2 and DRAMSim2, in Verilator.
+- **The ISA.** Zoltraak runs `rv32i` + Zmmul. SonicBOOM has no RV32 build, so it runs `rv64i` + Zmmul. RV32 makes Zoltraak slower on 64-bit arithmetic (it gets 0.40× on aha-mont64), so this difference works against Zoltraak.
+- **The memory, which favours Zoltraak.** Zoltraak runs from single-cycle instruction and data memories with no caches, so a load never waits. SonicBOOM's caches are warm after the warm-up run, but its loads still go through its L1. This is the main caveat on the comparison.
+- **Per clock, not per second.** These are cycle counts. Zoltraak runs at 16 MHz on an FPGA, and nothing here compares clock speeds.
+- **How Zoltraak was measured.** Embench needs more memory than the board has, so Zoltraak's RTL ran in Verilator, synthesized to Verilog by GHDL, with the board harness's bus rules. Before any Embench run, that simulation was checked against the board on three colemark2k runs and matched it cycle for cycle.
 
 <div align="center">
 <img src="docs/zoltraak_z10k.svg" alt="Zoltraak Z10k block diagram" width="100%">
@@ -41,7 +52,7 @@ BOOM runs RV64, so its IPC counts RV64 instructions. The speedup row compares cy
 
 ## Contents
 
-- [How it works without a ROB](#how-it-works-without-a-rob)
+- [How group commit works](#how-group-commit-works)
 - [From sketch to silicon](#from-sketch-to-silicon)
 - [Results](#results)
 - [Carryless multiplication (Zbc)](#carryless-multiplication-zbc)
@@ -51,18 +62,25 @@ BOOM runs RV64, so its IPC counts RV64 instructions. The speedup row compares cy
 - [Repository layout](#repository-layout)
 - [Citations](#citations)
 
-## How it works without a ROB
+## How group commit works
 
-A conventional out-of-order core keeps every in-flight instruction in a reorder buffer (ROB) and retires them one at a time, in order. Zoltraak instead works in **groups**:
+A conventional out-of-order core keeps every in-flight instruction in a reorder buffer (ROB) and retires them individually, in order. Zoltraak works in **groups** instead:
 
 - **Rename** puts every instruction that has to land somewhere into the *open group*. That covers anything that writes a register, any store, and any branch that couldn't resolve at rename. A group has 6 slots.
 - **Closing a group.** A group closes when it's full, when it takes a branch that has to go to a station (always its last slot), or when it's at the head with nothing new arriving. It then waits in the *Baby Queue*.
 - **The commit station (CS)** is the group at the head of the Baby Queue. Results come into its slots off the CDB. Once every slot has executed, the whole group commits to the physical register file at once, and the retirement RAT points at it. A group can commit every cycle.
-- **The rule that makes the ROB unnecessary:** an instruction only executes when its group is the CS, or the next group while the CS commits. So nothing younger than an unresolved branch ever runs, and three things follow:
+- **The rule everything else rests on:** an instruction only executes when its group is the CS, or the next group while the CS commits. So nothing younger than an unresolved branch ever runs, and three things follow:
   - **Stores write memory right away**, so there's no store buffer.
   - **Loads never need forwarding** from a store.
   - **The PRF only ever holds committed values.** Consumers read results that have executed but not committed straight out of the CS.
 - **Flush is cheap.** When a mispredicted station branch commits, everything left in the stations, the memory queue and the Baby Queue is younger, so it's all cleared. The branch was the last thing in its group, so the retirement RAT is already the correct RAT. Every register it doesn't point at is free, and the flight list is simply dumped.
+
+**How this differs from a ROB.** The Baby Queue still does a ROB's bookkeeping. For each in-flight instruction, in order, it keeps the architectural register and the new and old physical tags: up to 4 groups of 6 slots. What changes:
+- **Results:** they are held only for the head group's 6 slots, not for every in-flight instruction.
+- **Execution:** it never runs more than two groups deep.
+- **Retirement:** it happens a whole group at a time.
+
+IBM's POWER4 also completes instructions in groups (see [Citations](#citations)).
 
 The rest of the machine:
 
@@ -85,13 +103,13 @@ Zoltraak started on paper. These are the original design pages and the whiteboar
 <table>
 <tr>
 <td width="50%" align="center"><img src="ancillary/initialidea.png" alt="Initial design sketch"><br><sub><b>The initial idea.</b> A worked renaming example (instructions a to d), the RAT with its ARF, PRF and RS# columns, dep tags steering instructions to stations, the reservation stations expanded, the free list and flight list, and the RS queue.</sub></td>
-<td width="50%" align="center"><img src="ancillary/sketch.png" alt="Design sketch with notes"><br><sub><b>The same page with its to-do list:</b> "Proper Retirement Logic", "ROB", and "Baby Queue needs to Be Commit Station". That last note is the idea that replaced the ROB.</sub></td>
+<td width="50%" align="center"><img src="ancillary/sketch.png" alt="Design sketch with notes"><br><sub><b>The same page with its to-do list:</b> "Proper Retirement Logic", "ROB", and "Baby Queue needs to Be Commit Station". That last note is where group commit came from.</sub></td>
 </tr>
 </table>
 
 <div align="center">
 <img src="ancillary/whiteboard.jpeg" alt="Whiteboard design" width="90%"><br>
-<sub><b>The whiteboard.</b> The CS (commit station) has taken the place of the ROB, with Full, Clear/Flush and Commit. R+RAT sits over the free and flight lists, and the RSQ hands out stations (claim / station available). There's a per-register status table (none, dispatch, done, stall) and the debug read path through the RAT into the PRF.</sub>
+<sub><b>The whiteboard.</b> The CS (commit station) sits where a ROB's retirement would, with Full, Clear/Flush and Commit. R+RAT sits over the free and flight lists, and the RSQ hands out stations (claim / station available). There's a per-register status table (none, dispatch, done, stall) and the debug read path through the RAT into the PRF.</sub>
 </div>
 
 The finished core keeps the sketches' structure (R+RAT, dep-tag steering, RSQ, flight and free lists, CDB, CS, PRF) and scales it up:
@@ -109,9 +127,9 @@ All comparisons count cycles at equal clock (IPC and speedup), on the same bench
 
 ### Embench-IoT 1.0
 
-All 19 benchmarks, the C unmodified, each verified by Embench's own `verify_benchmark`. Geomeans; IPC is over each core's own instructions. Logs: [`logs/embench`](logs/embench).
+All 19 benchmarks, the C unmodified, each verified by Embench's own `verify_benchmark`. Geomeans. IPC counts each core's own instructions, so BOOM's (RV64) is not directly comparable to the others' (RV32). The speedup column is the comparison. Logs: [`logs/embench`](logs/embench).
 
-| core | IPC | speedup vs BOOM |
+| core | IPC (own ISA) | speedup vs BOOM |
 |---|---|---|
 | **Zoltraak** | **1.61** | **0.85×** |
 | SonicBOOM (LargeBoomV3) | 1.68 | 1.00× |
@@ -127,25 +145,31 @@ My own suite of 25 kernels in [`colemark2k/`](colemark2k), each with 17 speed in
 
 `polyxor32` is an altered 32-bit port of Orson Peters' [PolyXOR128](https://github.com/orlp/polyxor), used under the zlib licence. Its licence notice is at the top of [`polyxor32.c`](colemark2k/polyxor32.c).
 
-| core | IPC | speedup vs BOOM, all 25 | without the 3 clmul benches |
-|---|---|---|---|
-| **Zoltraak** | **1.650** | **1.49×** | **1.10×** |
-| SonicBOOM (LargeBoomV3) | 1.524 | 1.00× | 1.00× |
-| NaxRiscv | 1.156 | 0.80× | 0.79× |
-| VexRiscv | 0.825 | 0.57× | 0.56× |
-| PicoRV32 | 0.275 | 0.19× | 0.18× |
+Each instance runs twice: *cold*, straight from reset, and *warm*, run again straight after with caches and predictors trained. Zoltraak has no caches, so its board run (cold) stands in for both columns. The cold columns favour Zoltraak, because the others start with empty caches. The warm columns favour the others, because their predictors are trained and Zoltraak's are not.
+
+| core | IPC (own ISA, cold) | speedup vs BOOM, cold, all 25 | cold, without the 3 clmul benches | warm, all 25 | warm, without the 3 clmul benches |
+|---|---|---|---|---|---|
+| **Zoltraak** | **1.650** | **1.49×** | **1.10×** | **1.40×** | **1.03×** |
+| SonicBOOM (LargeBoomV3) | 1.524 | 1.00× | 1.00× | 1.00× | 1.00× |
+| NaxRiscv | 1.156 | 0.80× | 0.79× | 0.83× | 0.82× |
+| VexRiscv | 0.825 | 0.57× | 0.56× | 0.54× | 0.53× |
+| PicoRV32 | 0.275 | 0.19× | 0.18× | 0.18× | 0.17× |
+
+Speedup is the geomean over benches of the mean per-instance cycle ratio.
 
 ### CoreMark
 
-**On the board:** 87.589418 iterations/s at 16 MHz, which is **5.47 CoreMark/MHz**. That's 1000 iterations over 11.42 s, "Correct operation validated", with the validation run also passing. The report line from [`logs/coremark/board_cm1000.log`](logs/coremark/board_cm1000.log):
+**On the board:** 87.589418 iterations/s at 16 MHz, which is **5.47 CoreMark/MHz**. That's 1000 iterations over 11.42 s, "Correct operation validated", with the validation run also passing. The report line from [`logs/CoreMark/board_cm1000.log`](logs/CoreMark/board_cm1000.log):
 
 ```
 CoreMark 1.0 : 87.589418 / GCC15.2.1 20251122 -march=rv32i_zmmul -mabi=ilp32 -std=gnu17 -O2 -ffunction-sections -fdata-sections -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector -DITERATIONS=1000 -DPERFORMANCE_RUN=1 -DHAS_FLOAT=1 -DCM_BOARD=16000000 -Wl,--gc-sections / STACK
 ```
 
-**Against the other cores:** the same CoreMark, 10 iterations, in simulation ([`logs/coremark/coremark_runs.log`](logs/coremark/coremark_runs.log)). Zoltraak's simulated cycle count matches the board exactly.
+**Against the other cores:** the same CoreMark, 10 iterations, in simulation ([`logs/CoreMark/coremark_runs.log`](logs/CoreMark/coremark_runs.log)). Zoltraak's simulated cycle count matches the board exactly.
 
-| core | CoreMark/MHz | IPC | speedup vs BOOM |
+These runs time from a cold start, and with only 10 iterations, the caches warming up is a larger share of the run than it would be over 1000 iterations. That favours Zoltraak slightly. A 1000-iteration BOOM run is in progress. BOOM's published 6.2 CoreMark/MHz comes from Berkeley's own build and setup, not this one, so it isn't directly comparable.
+
+| core | CoreMark/MHz | IPC (own ISA) | speedup vs BOOM |
 |---|---|---|---|
 | **Zoltraak** | **5.48** | **1.58** | **0.94×** |
 | SonicBOOM (LargeBoomV3) | 5.82 (6.2 published) | 1.95 (RV64) | 1.00× |
@@ -158,7 +182,7 @@ CoreMark 1.0 : 87.589418 / GCC15.2.1 20251122 -march=rv32i_zmmul -mabi=ilp32 -st
 - **BOOM** is Chipyard's `LargeBoomV3Config` (3-wide decode, 96-entry ROB, 32 KB L1 caches, an L2 and DRAMSim2), simulated in Verilator. It can only run RV64, so it was built for `rv64i` + Zmmul, the closest match to Zoltraak's `rv32i` + Zmmul. Its IPC counts its own (RV64) instructions.
 - **NaxRiscv, VexRiscv and PicoRV32** each ran in their own maximum-performance configuration, built for the same `rv32i` + Zmmul as Zoltraak, which runs the same compiled code.
 - **No other core has Zbc**, so the three clmul kernels run a bit loop on them. The table without those three is the like-for-like number.
-- **Memories:** every other core uses its own caches and testbench memory. Zoltraak runs from single-cycle memories with no caches. These benchmarks are small enough to fit in BOOM's L1s, but the difference is real and worth stating.
+- **Memories:** every other core uses its own caches and testbench memory. Zoltraak runs from single-cycle memories with no caches, so its loads never wait. These benchmarks fit in BOOM's L1s, and Embench and the warm colemark2k runs time warm caches, but BOOM's loads still pay its L1 latency. This favours Zoltraak in every comparison here.
 - **colemark2k is my own suite.** Embench and CoreMark are the independent benchmarks.
 
 ## Carryless multiplication (Zbc)
@@ -255,7 +279,7 @@ A paper is in preparation. Until it's out, please cite this repository:
 ```bibtex
 @misc{cole_zoltraak,
   author       = {Christopher J. Cole},
-  title        = {Zoltraak {Z10k}: A {ROBless} Out-of-Order {RISC-V} Core},
+  title        = {Zoltraak {Z10k}: A Group-Commit Out-of-Order {RISC-V} Core},
   year         = {TBD},
   howpublished = {\url{https://github.com/TBD/zoltraak-z10k}},
   note         = {Paper in preparation}
