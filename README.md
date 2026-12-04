@@ -347,10 +347,20 @@ On the three colemark2k kernels built for carryless multiply, Zoltraak runs one 
 
 There are two different Vivado builds of Zoltraak, and their numbers differ for that reason.
 
-**1. The board build** (`prf_16_cm`). This is the core inside the board harness, on the Nexys A7-100T (XC7A100T-1CSG324C), with Vivado 2026.1. This build ran the 1000-iteration CoreMark. The colemark2k board runs used a separate bitstream, `prf_16`.
+`src/ooo_pkg.vhdl` has three FPGA switches, and all three default to `false`:
+
+| switch | `false` (the default, and the simulation build) | `true` |
+|---|---|---|
+| `PRF_LUTRAM` | one register per physical register, so Vivado builds the PRF from flip-flops | the PRF is six LUTRAM banks, one per commit slot, with a live value table that records which bank holds each register's newest value |
+| `BP_LUTRAM` | one register per TAGE entry, so the predictor tables are flip-flops | each TAGE table's tag, counter and useful bits are one dual-port LUTRAM. The valid bits stay in flip-flops |
+| `HALU_DSP` | the heavy ALUs multiply with `lsmul`, in LUTs | the heavy ALUs multiply on DSP48s |
+
+Every FPGA number below comes from builds with all three switches set to `true`. That covers both board bitstreams and the out-of-context build. The switches don't change behavior: the LUTRAM versions are cycle-for-cycle the same as the flip-flop versions.
+
+**1. The board build** (`prf_16_cm`). This is the core inside the board harness, on the Nexys A7-100T (XC7A100T-1CSG324C), with Vivado 2026.1. This build ran the 1000-iteration CoreMark. The colemark2k board runs used `prf_16`, which has the same core sources and switch settings. The only difference is that `prf_16_cm`'s harness adds a CoreMark timer.
 
 > [!IMPORTANT] 
-> Yes, I'm aware that these numbers suck. It's mostly because during elaboration Vivado keeps putting the prf and branch predictor into flipflops instead of lutram. Attempts to abate this, such as implementing a switch to use lutram instead *did* help, but only marginally. I additionally attempted to pipeline the branch prediction stage and implemented naiive renaming in the fetch stage, but these came at major detriments to IPC, so I decided to keep it as is.
+> Yes, I'm aware that these numbers suck. With the switches off, the PRF and the branch predictor's tables are built from registers, so Vivado puts them in flip-flops. Moving them to LUTRAM with the switches above helped. I also tried pipelining branch resolution into its own stage and renaming in parallel in the fetch stage. That version cost IPC (4.5% more cycles on colemark2k), so I kept the design as it is.
 
 | | |
 |---|---|
@@ -362,9 +372,17 @@ There are two different Vivado builds of Zoltraak, and their numbers differ for 
 | critical path | 60.09 ns, 61 logic levels |
 | CoreMark, measured on the board | 87.59 iterations/s, 5.47 CoreMark/MHz (1000 iterations) |
 
-The PRF and the predictor tables are stored in LUTRAM (see note above).
+Here is what the 5,224 LUTRAM LUTs hold, from Vivado's hierarchical utilization report:
 
-**2. Next to NaxRiscv and VexRiscv** (out of context). Each core is built alone on the same part, with the same flow and default settings, and no harness or pins. Each is shown at the fastest whole-MHz clock it met; the next target up failed.
+| what | LUTRAM LUTs |
+|---|---|
+| PRF, 6 banks × 836 | 5,016 |
+| TAGE tables (tag, counter and useful bits), 4 × 52 | 208 |
+| total | 5,224 |
+
+Nothing else in the core is in LUTRAM. All of the core's other storage is flip-flops, including the PRF's live value table, the predictor's valid bits and global history (1,568 flip-flops in the predictor), the reservation stations, the Baby Queue and the return address stack. The harness's instruction and data memories are also LUTRAM (9,856 LUTs), but they sit outside the core and aren't counted here.
+
+**2. Next to NaxRiscv and VexRiscv** (out of context). Each core is built alone on the same part, with the same flow and Vivado's default settings, and no harness or pins. Zoltraak's build uses the same sources and switch settings as `prf_16_cm`, and its 5,224 LUTRAM LUTs break down the same way. Each is shown at the fastest whole-MHz clock it met; the next target up failed.
 
 | core | clock met (slack) | next target (slack) | LUTs (as RAM) | FFs | BRAM36 | DSPs |
 |---|---|---|---|---|---|---|
@@ -374,7 +392,7 @@ The PRF and the predictor tables are stored in LUTRAM (see note above).
 
 How to read these two tables together:
 - **Why Zoltraak's numbers differ between them.** These are separate Vivado runs with different surroundings. The board build places the core next to the harness, and the out-of-context build places it alone. The board build met 16 MHz; the out-of-context build failed it by 1.309 ns.
-- **Memory isn't counted the same way.** NaxRiscv's and VexRiscv's counts include their caches, which are most of their BRAM. Zoltraak has no caches, and its single-cycle memories sit outside the core, so they aren't counted. In the board build they take 10,801 LUTs. See [Further Work](#further-work).
+- **Memory isn't counted the same way.** NaxRiscv's and VexRiscv's counts include their caches, which are most of their BRAM. Zoltraak has no caches, and its single-cycle memories sit outside the core, so they aren't counted. In the board build the harness takes 10,801 LUTs, 9,856 of them the memories' LUTRAM. See [Further Work](#further-work).
 
 ## Verification
 
