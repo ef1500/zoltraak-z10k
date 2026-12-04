@@ -360,7 +360,7 @@ Every FPGA number below comes from builds with all three switches set to `true`.
 **1. The board build** (`prf_16_cm`). This is the core inside the board harness, on the Nexys A7-100T (XC7A100T-1CSG324C), with Vivado 2026.1. This build ran the 1000-iteration CoreMark. The colemark2k board runs used `prf_16`, which has the same core sources and switch settings. The only difference is that `prf_16_cm`'s harness adds a CoreMark timer.
 
 > [!IMPORTANT] 
-> Yes, I'm aware that these numbers suck. With the switches off, the PRF and the branch predictor's tables are built from registers, so Vivado puts them in flip-flops. Moving them to LUTRAM with the switches above helped. I also tried pipelining branch resolution into its own stage and renaming in parallel in the fetch stage. That version cost IPC (4.5% more cycles on colemark2k), so I kept the design as it is.
+> Yes, I'm aware that these numbers suck. With the switches off, the PRF and the branch predictor's tables are built from registers, so Vivado puts them in flip-flops. Moving them to LUTRAM with the switches above helped. I also tried pipelining branch resolution into its own stage and renaming in parallel in the fetch stage. That version cost IPC (4.5% more cycles on colemark2k), so I kept the design as it is. Clock is pretty low due to these issues, I presume. Have not investigated further (yet).
 
 | | |
 |---|---|
