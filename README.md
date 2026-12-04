@@ -174,7 +174,7 @@ These runs time from a cold start, and with only 10 iterations, the caches warmi
 
 Modern hashes and checksums (CRC, GHASH, polynomial hashes like polyxor) are built on carryless multiplication: multiplying two polynomials over GF(2), where partial products are XORed instead of added. x86 has `PCLMULQDQ`, and ARM has `PMULL` on its crypto extensions. Zoltraak implements RISC-V **Zbc** in its heavy ALUs:
 
-- [`kclmul.vhdl`](src/kclmul.vhdl) is my own carryless multiplier. It reduces the partial products with a tree of XOR compressors ("xorpressers", 4 inputs to 2) in a Dadda-style triangle. I looked at Karatsuba and decided against it, because at 64 bits it would hurt more than help. It produces `clmul`, `clmulh` and `clmulr` together.
+- [`kclmul.vhdl`](src/kclmul.vhdl) is my own carryless multiplier. It reduces the partial products with a tree of XOR compressors ("xorpressers", 4 inputs to 2). I looked at Karatsuba and decided against it, because at 64 bits it would hurt more than help. It produces `clmul`, `clmulh` and `clmulr` together.
 - [`halu32.vhdl`](src/halu32.vhdl) is the heavy ALU. It pairs the carryless multiplier with the Zmmul multiplier (`mul`, `mulh`, `mulhsu`, `mulhu`). Decode sends every heavy op to RS5 to RS7, so heavy ops never share a station with ordinary ALU ops.
 - Both are written generically, so they can be widened later (for SIMD, for example) without a rework.
 
