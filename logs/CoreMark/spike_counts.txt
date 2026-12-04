@@ -1,0 +1,1 @@
+SP cpu2 coremark 2880520 ok

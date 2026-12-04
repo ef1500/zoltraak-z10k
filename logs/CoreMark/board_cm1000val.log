@@ -1,0 +1,19 @@
+loaded 7220 + 1105 words (55380 bytes, 4.8 s)
+halt 183537126 (halted)
+span 183487571  rc 0  triggers seen SPE  -> PASS
+---- coremark says
+2K validation run parameters for coremark.
+CoreMark Size    : 666
+Total ticks      : 183487577
+Total time (secs): 11.467974
+Iterations/Sec   : 87.199364
+Iterations       : 1000
+Compiler version : GCC15.2.1 20251122
+Compiler flags   : -march=rv32i_zmmul -mabi=ilp32 -std=gnu17 -O2 -ffunction-sections -fdata-sections -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector -DITERATIONS=1000 -DVALIDATION_RUN=1 -DHAS_FLOAT=1 -DCM_BOARD=16000000 -Wl,--gc-sections
+Memory location  : STACK
+seedcrc          : 0x18f2
+[0]crclist       : 0xe3c1
+[0]crcmatrix     : 0x0747
+[0]crcstate      : 0x8d84
+[0]crcfinal      : 0x26c2
+Correct operation validated. See README.md for run and reporting rules.

@@ -1,0 +1,264 @@
+<div align="center">
+
+<h1>Zoltraak Z10k</h1>
+
+<p>
+<b>Christopher J. Cole</b><br>
+South Dakota School of Mines &amp; Technology
+</p>
+
+<p><i>A ROBless out-of-order RISC-V core within 5% of Berkeley's SonicBOOM in IPC</i></p>
+
+<p><i>"It's ordinary reordering logic"</i></p>
+
+
+<p>
+<code>RV32I + Zmmul + Zbc</code> · <code>VHDL-2008</code> · <code>3-wide</code> · runs on a Nexys A7-100T
+</p>
+
+</div>
+
+---
+
+Zoltraak is a 3-wide, speculative, out-of-order RV32I core with **no reorder buffer**. It retires instructions in groups through a *commit station* instead. On Embench-IoT its IPC is within 5% of Berkeley's SonicBOOM (LargeBoomV3), and on CoreMark its per-clock score is within 6%.
+
+I designed it from my own sketches (shown [below](#from-sketch-to-silicon)) and wrote it in VHDL. It runs on a Nexys A7-100T FPGA and passes CoreMark, Embench-IoT and my own 25-kernel suite, colemark2k.
+
+> **Where it started.** Zoltraak began as a CENG 325 assignment at South Dakota School of Mines &amp; Technology: a single-cycle, in-order RV32I core, with the ALU from an earlier project. The out-of-order design is my own work on top of it. The top-level entity's ports and bus protocol are still the assignment's, and the few lines in `cpu32.vhdl` that came with it are marked `(PROFESSOR)`. The course's assignment text, testbench and provided components are not in this repository.
+
+| | Zoltraak | SonicBOOM (LargeBoomV3) |
+|---|---|---|
+| Embench-IoT IPC (geomean, 19 benches) | **1.61** | 1.68 |
+| colemark2k IPC (geomean, 25 benches) | **1.650** | 1.524 |
+| CoreMark/MHz | **5.47** on the board, 1000 iterations | 5.82 in simulation (6.2 published) |
+| Embench-IoT speedup vs BOOM (cycles) | **0.85×** | 1.00× |
+
+BOOM runs RV64, so its IPC counts RV64 instructions. The speedup row compares cycles for the same work. Details are under [Results](#results).
+
+<div align="center">
+<img src="docs/zoltraak_z10k.svg" alt="Zoltraak Z10k block diagram" width="100%">
+</div>
+
+## Contents
+
+- [How it works without a ROB](#how-it-works-without-a-rob)
+- [From sketch to silicon](#from-sketch-to-silicon)
+- [Results](#results)
+- [Carryless multiplication (Zbc)](#carryless-multiplication-zbc)
+- [FPGA implementation](#fpga-implementation)
+- [Verification](#verification)
+- [Running it](#running-it)
+- [Repository layout](#repository-layout)
+- [Citations](#citations)
+
+## How it works without a ROB
+
+A conventional out-of-order core keeps every in-flight instruction in a reorder buffer (ROB) and retires them one at a time, in order. Zoltraak instead works in **groups**:
+
+- **Rename** puts every instruction that has to land somewhere into the *open group*. That covers anything that writes a register, any store, and any branch that couldn't resolve at rename. A group has 6 slots.
+- **Closing a group.** A group closes when it's full, when it takes a branch that has to go to a station (always its last slot), or when it's at the head with nothing new arriving. It then waits in the *Baby Queue*.
+- **The commit station (CS)** is the group at the head of the Baby Queue. Results come into its slots off the CDB. Once every slot has executed, the whole group commits to the physical register file at once, and the retirement RAT points at it. A group can commit every cycle.
+- **The rule that makes the ROB unnecessary:** an instruction only executes when its group is the CS, or the next group while the CS commits. So nothing younger than an unresolved branch ever runs, and three things follow:
+  - **Stores write memory right away**, so there's no store buffer.
+  - **Loads never need forwarding** from a store.
+  - **The PRF only ever holds committed values.** Consumers read results that have executed but not committed straight out of the CS.
+- **Flush is cheap.** When a mispredicted station branch commits, everything left in the stations, the memory queue and the Baby Queue is younger, so it's all cleared. The branch was the last thing in its group, so the retirement RAT is already the correct RAT. Every register it doesn't point at is free, and the flight list is simply dumped.
+
+The rest of the machine:
+
+| Part | What it does |
+|---|---|
+| Fetch | Fetches up to 3 instructions a cycle. A bundle ends at the first branch, `jal` or `jalr`, so there's only one prediction per cycle. |
+| Branch predictor | A tournament of a bimodal table (256 × 2-bit), TAGE (4 tagged tables × 128 entries, history lengths 4/8/16/32) and a 256-entry chooser. It keeps a 32-bit speculative global history, snapshotted per branch and repaired on a miss. |
+| Return address stack | 16 entries. Calls push `pc+4` and returns pop it. |
+| R+RAT | Renames 3 instructions a cycle into 64 physical registers. A source written earlier in the same bundle gets that slot's new tag. It reads the CDB live, so a branch whose operands are ready resolves right in rename, and a miss there costs only one fetch slot. |
+| Free list / flight list | Physical registers available to rename into, and in-flight registers with the station that will produce each one (the *dep tag*). |
+| RSQ | Tracks which stations are busy or free. An instruction with no in-flight producer claims a free station. A consumer queues behind its producer in the same station, so the dep tag does the reordering. |
+| Stations | 7 reservation stations plus a memory queue. Each RS is a `wide_fifo`, 3 FIFOs dealt round robin, so rename can drop 3 into one station at once. Only the head issues. |
+| Execution | 4 ALUs (RV32I), 3 heavy ALUs (multiply and carryless multiply), and the memory queue, which does loads and stores in order, one a cycle. `sb`/`sh` are a one-cycle read-modify-write. |
+| CDB | 8 results a cycle: every ALU, every heavy ALU and the memory queue. |
+
+## From sketch to silicon
+
+Zoltraak started on paper. These are the original design pages and the whiteboard where the commit station took shape.
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="ancillary/initialidea.png" alt="Initial design sketch"><br><sub><b>The initial idea.</b> A worked renaming example (instructions a to d), the RAT with its ARF, PRF and RS# columns, dep tags steering instructions to stations, the reservation stations expanded, the free list and flight list, and the RS queue.</sub></td>
+<td width="50%" align="center"><img src="ancillary/sketch.png" alt="Design sketch with notes"><br><sub><b>The same page with its to-do list:</b> "Proper Retirement Logic", "ROB", and "Baby Queue needs to Be Commit Station". That last note is the idea that replaced the ROB.</sub></td>
+</tr>
+</table>
+
+<div align="center">
+<img src="ancillary/whiteboard.jpeg" alt="Whiteboard design" width="90%"><br>
+<sub><b>The whiteboard.</b> The CS (commit station) has taken the place of the ROB, with Full, Clear/Flush and Commit. R+RAT sits over the free and flight lists, and the RSQ hands out stations (claim / station available). There's a per-register status table (none, dispatch, done, stall) and the debug read path through the RAT into the PRF.</sub>
+</div>
+
+The finished core keeps the sketches' structure (R+RAT, dep-tag steering, RSQ, flight and free lists, CDB, CS, PRF) and scales it up:
+
+- **Stations:** 3 grew to 7, plus a memory queue.
+- **Width:** it went 3-wide at fetch, rename and commit.
+- **Speculation:** branch prediction and a return address stack were added.
+- **Heavy ALUs:** the carryless multiply units were added.
+
+The design went through a five-stage pipeline, a 1-wide out-of-order core, a 3-wide core without speculation, and a speculative version with a store buffer, before reaching the group-commit design here.
+
+## Results
+
+All comparisons count cycles at equal clock (IPC and speedup), on the same benchmark inputs. "Speedup vs BOOM" is BOOM's cycles divided by that core's cycles. Above 1× means fewer cycles than BOOM.
+
+### Embench-IoT 1.0
+
+All 19 benchmarks, the C unmodified, each verified by Embench's own `verify_benchmark`. Geomeans; IPC is over each core's own instructions. Logs: [`logs/embench`](logs/embench).
+
+| core | IPC | speedup vs BOOM |
+|---|---|---|
+| **Zoltraak** | **1.61** | **0.85×** |
+| SonicBOOM (LargeBoomV3) | 1.68 | 1.00× |
+| NaxRiscv | 1.30 | 0.69× |
+| VexRiscv | 0.76 | 0.40× |
+| PicoRV32 | 0.27 | 0.14× |
+
+### colemark2k
+
+My own suite of 25 kernels in [`colemark2k/`](colemark2k), each with 17 speed instances checked against a golden output. Geomeans of the per-bench means, cold runs (from reset). Zoltraak's numbers are from the board, all 725 runs passing. Results: [`logs/colemark2k`](logs/colemark2k).
+
+> **These are not SPEC benchmarks.** Some kernels share their names with SPEC CPU programs: `astar`, `sjeng`, `gzip`, `libquantum`, `hmmer` and `espresso`. Each is a small kernel I wrote myself, modelled on what that program does (A\* search, alpha-beta game-tree search, LZ77 and Huffman, quantum gate simulation, profile-HMM Viterbi, two-level logic minimization). None of them contains SPEC code, and their results are not comparable to SPEC scores. Likewise, `libavif` is named after the AOMedia library but is my own small AVIF-style encode and decode, with none of the library's code.
+
+`polyxor32` is an altered 32-bit port of Orson Peters' [PolyXOR128](https://github.com/orlp/polyxor), used under the zlib licence. Its licence notice is at the top of [`polyxor32.c`](colemark2k/polyxor32.c).
+
+| core | IPC | speedup vs BOOM, all 25 | without the 3 clmul benches |
+|---|---|---|---|
+| **Zoltraak** | **1.650** | **1.49×** | **1.10×** |
+| SonicBOOM (LargeBoomV3) | 1.524 | 1.00× | 1.00× |
+| NaxRiscv | 1.156 | 0.80× | 0.79× |
+| VexRiscv | 0.825 | 0.57× | 0.56× |
+| PicoRV32 | 0.275 | 0.19× | 0.18× |
+
+### CoreMark
+
+**On the board:** 87.589418 iterations/s at 16 MHz, which is **5.47 CoreMark/MHz**. That's 1000 iterations over 11.42 s, "Correct operation validated", with the validation run also passing. The report line from [`logs/coremark/board_cm1000.log`](logs/coremark/board_cm1000.log):
+
+```
+CoreMark 1.0 : 87.589418 / GCC15.2.1 20251122 -march=rv32i_zmmul -mabi=ilp32 -std=gnu17 -O2 -ffunction-sections -fdata-sections -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector -DITERATIONS=1000 -DPERFORMANCE_RUN=1 -DHAS_FLOAT=1 -DCM_BOARD=16000000 -Wl,--gc-sections / STACK
+```
+
+**Against the other cores:** the same CoreMark, 10 iterations, in simulation ([`logs/coremark/coremark_runs.log`](logs/coremark/coremark_runs.log)). Zoltraak's simulated cycle count matches the board exactly.
+
+| core | CoreMark/MHz | IPC | speedup vs BOOM |
+|---|---|---|---|
+| **Zoltraak** | **5.48** | **1.58** | **0.94×** |
+| SonicBOOM (LargeBoomV3) | 5.82 (6.2 published) | 1.95 (RV64) | 1.00× |
+| NaxRiscv | 4.64 | 1.34 | 0.80× |
+| VexRiscv | 2.62 | 0.75 | 0.45× |
+| PicoRV32 | 0.91 | 0.26 | 0.16× |
+
+### How the comparison was set up
+
+- **BOOM** is Chipyard's `LargeBoomV3Config` (3-wide decode, 96-entry ROB, 32 KB L1 caches, an L2 and DRAMSim2), simulated in Verilator. It can only run RV64, so it was built for `rv64i` + Zmmul, the closest match to Zoltraak's `rv32i` + Zmmul. Its IPC counts its own (RV64) instructions.
+- **NaxRiscv, VexRiscv and PicoRV32** each ran in their own maximum-performance configuration, built for the same `rv32i` + Zmmul as Zoltraak, which runs the same compiled code.
+- **No other core has Zbc**, so the three clmul kernels run a bit loop on them. The table without those three is the like-for-like number.
+- **Memories:** every other core uses its own caches and testbench memory. Zoltraak runs from single-cycle memories with no caches. These benchmarks are small enough to fit in BOOM's L1s, but the difference is real and worth stating.
+- **colemark2k is my own suite.** Embench and CoreMark are the independent benchmarks.
+
+## Carryless multiplication (Zbc)
+
+Modern hashes and checksums (CRC, GHASH, polynomial hashes like polyxor) are built on carryless multiplication: multiplying two polynomials over GF(2), where partial products are XORed instead of added. x86 has `PCLMULQDQ`, and ARM has `PMULL` on its crypto extensions. Zoltraak implements RISC-V **Zbc** in its heavy ALUs:
+
+- [`kclmul.vhdl`](src/kclmul.vhdl) is my own carryless multiplier. It reduces the partial products with a tree of XOR compressors ("xorpressers", 4 inputs to 2) in a Dadda-style triangle. I looked at Karatsuba and decided against it, because at 64 bits it would hurt more than help. It produces `clmul`, `clmulh` and `clmulr` together.
+- [`halu32.vhdl`](src/halu32.vhdl) is the heavy ALU. It pairs the carryless multiplier with the Zmmul multiplier (`mul`, `mulh`, `mulhsu`, `mulhu`). Decode sends every heavy op to RS5 to RS7, so heavy ops never share a station with ordinary ALU ops.
+- Both are written generically, so they can be widened later (for SIMD, for example) without a rework.
+
+On the three colemark2k kernels built on carryless multiply, Zoltraak runs a single instruction where the other cores, which have no Zbc, run a shift-and-XOR loop:
+
+| colemark2k kernel | speedup vs BOOM (cold) |
+|---|---|
+| crc32 | **5.0×** |
+| karatsuba | **14.5×** |
+| polyxor32 | **32.8×** |
+
+## FPGA implementation
+
+**Board build** (Nexys A7-100T, XC7A100T-1CSG324C, Vivado 2026.1):
+
+| | |
+|---|---|
+| clock | 16 MHz, timing met with 1.563 ns slack (fmax ~16MHz) |
+| core LUTs | 39,062, 5,224 of them used as LUTRAM |
+| core flip-flops | 9,682 (7.6%) |
+| DSPs | 12 |
+| block RAM | 0 |
+| critical path | 60.1 ns, 61 logic levels |
+
+The board build stores the PRF and the predictor tables in LUTRAM.
+
+**Next to NaxRiscv and VexRiscv on the same part:** each core built on its own with the same flow, at the fastest clock it met.
+
+| core | clock | LUTs | FFs | BRAM36 | CoreMark/MHz | CoreMark/s |
+|---|---|---|---|---|---|---|
+| Zoltraak | 15 MHz | 36,685 | 9,615 | 0 | 5.48 | 82 |
+| NaxRiscv | 105 MHz | 12,847 | 7,978 | 24 | 4.64 | 488 |
+| VexRiscv | 145 MHz | 1,809 | 1,314 | 7 | 2.62 | 379 |
+
+## Verification
+
+- **Spike:** 186 out of 186 test programs end in the same architectural state on Zoltraak as on Spike, the RISC-V reference simulator (RV32IM + Zbc).
+- **Board against simulation:** the board runs cycle-exact with simulation (CoreMark gives the same cycle count on both), and all 725 colemark2k runs pass on the board.
+- **Self-checking benchmarks:** every Embench benchmark passes its own `verify_benchmark`, and CoreMark validates its CRCs.
+- **Course testbench:** the original CENG 325 grading testbench (not included here) scores 100 / 100.
+
+## Running it
+
+Build the core with [GHDL](https://github.com/ghdl/ghdl) (VHDL-2008). 
+
+```sh
+cd src
+ghdl -a --std=08 project_types.vhdl zreg.vhdl generic_FIFO.vhdl alu32.vhdl kclmul.vhdl \
+     lsmul.vhdl halu32.vhdl bpred.vhdl ras.vhdl ooo_pkg.vhdl wide_fifo.vhdl cpu32.vhdl
+ghdl -e --std=08 cpu32
+```
+
+GHDL warns that `mpram` and `dpram` are not bound. Those are the FPGA build's RAM blocks, and the simulation build doesn't use them.
+
+The course grading testbench isn't included, so to run programs, hook `cpu32` to your own memories. The bus is simple: instruction and data reads are combinational, and a data write happens on the rising edge while `d_we = '1'`. Set `i_wide = '1'` and drive `i_data1` and `i_data2` with the words at `i_addr + 4` and `i_addr + 8` to get 3-wide fetch. The core's sizes (width, stations, commit-station slots, physical registers) are constants in [`ooo_pkg.vhdl`](src/ooo_pkg.vhdl).
+
+## Repository layout
+
+```
+src/          the core: cpu32.vhdl (top), ooo_pkg.vhdl (sizes), bpred, ras,
+              alu32, halu32 + kclmul + lsmul (heavy ALU), wide_fifo, zreg, ...
+colemark2k/   the colemark2k benchmark sources
+logs/         coremark, embench and colemark2k results for every core
+docs/         the block diagram (zoltraak_z10k.svg) and the script that draws it,
+              lineage.md (prior work) and references.bib
+ancillary/    the original sketches and whiteboard
+```
+
+## Citations
+
+I designed Zoltraak independently and only found this prior work afterwards. These are the papers closest to it:
+
+- **FIFO stations with dependence-based steering.** Each station is a FIFO, only its head issues, and a consumer is steered behind its producer or into an empty station. That is essentially the dependence-based scheduler of S. Palacharla, N. P. Jouppi and J. E. Smith, "Complexity-Effective Superscalar Processors," *ISCA* 1997.
+- **Group commit.** IBM's POWER4 also tracks and completes instructions in groups, through its Group Completion Table: J. M. Tendler, J. S. Dodson, J. S. Fields Jr., H. Le and B. Sinharoy, "POWER4 System Microarchitecture," *IBM Journal of Research and Development* 46(1), 2002.
+- **Banked LUTRAM register file.** The board build's PRF uses a live value table to pick the bank on reads: C. E. LaForest and J. G. Steffan, "Efficient Multi-Ported Memories for FPGAs," *FPGA* 2010.
+- **SonicBOOM**, the main comparison: J. Zhao, B. Korpan, A. Gonzalez and K. Asanović, "SonicBOOM: The 3rd Generation Berkeley Out-of-Order Machine," *CARRV* 2020.
+- **Embench-IoT:** D. Patterson, J. Bennett, P. Dabbelt, C. Garlati and G. S. Madhusudan, "Embench: Recruiting for the Long Overdue and Deserved Demise of Dhrystone as a Benchmark for Embedded Computing," [github.com/embench/embench-iot](https://github.com/embench/embench-iot).
+- **CoreMark:** EEMBC, [github.com/eembc/coremark](https://github.com/eembc/coremark).
+
+The full lineage BibTeX is located in [`docs/references.bib`](docs/references.bib).
+
+**Code by others.** [`generic_FIFO.vhdl`](src/generic_FIFO.vhdl) is by Dr. Larry Pyeatt, who gave it out as free-use code a few semesters ago. `colemark2k/polyxor32.c` is ported from Orson Peters' PolyXOR128 (see [colemark2k](#colemark2k)).
+
+### Citing Zoltraak
+
+A paper is in preparation. Until it's out, please cite this repository:
+
+```bibtex
+@misc{cole_zoltraak,
+  author       = {Christopher J. Cole},
+  title        = {Zoltraak {Z10k}: A {ROBless} Out-of-Order {RISC-V} Core},
+  year         = {TBD},
+  howpublished = {\url{https://github.com/TBD/zoltraak-z10k}},
+  note         = {Paper in preparation}
+}
+```

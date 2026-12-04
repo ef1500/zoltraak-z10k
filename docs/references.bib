@@ -1,0 +1,665 @@
+% ---------------------------------------------------------------- 1. FIFO stations, dependence steering
+@inproceedings{palacharla1997complexity,
+  author    = {Subbarao Palacharla and Norman P. Jouppi and James E. Smith},
+  title     = {Complexity-Effective Superscalar Processors},
+  booktitle = {Proc. 24th Annual International Symposium on Computer Architecture (ISCA)},
+  pages     = {206--218},
+  year      = {1997},
+  note      = {verified 2026-12-04}
+}
+@phdthesis{palacharla1998thesis,
+  author = {Subbarao Palacharla},
+  title  = {Complexity-Effective Superscalar Processors},
+  school = {University of Wisconsin--Madison},
+  year   = {1998},
+  note   = {verified 2026-12-04}
+}
+@techreport{palacharla1996quantifying,
+  author      = {Subbarao Palacharla and Norman P. Jouppi and James E. Smith},
+  title       = {Quantifying the Complexity of Superscalar Processors},
+  institution = {University of Wisconsin--Madison, Computer Sciences Dept.},
+  number      = {TR-1328},
+  year        = {1996},
+  note        = {verified 2026-12-04}
+}
+@inproceedings{salverda2007revisited,
+  author    = {Pierre Salverda and Craig Zilles},
+  title     = {Dependence-Based Scheduling Revisited: A Tale of Two Baselines},
+  booktitle = {Workshop on Duplicating, Deconstructing, and Debunking (WDDD)},
+  year      = {2007},
+  note      = {verified 2026-12-04}
+}
+@inproceedings{salverda2008fusion,
+  author    = {Pierre Salverda and Craig Zilles},
+  title     = {Fundamental Performance Constraints in Horizontal Fusion of In-Order Cores},
+  booktitle = {Proc. 14th International Symposium on High-Performance Computer Architecture (HPCA)},
+  year      = {2008},
+  note      = {verified 2026-12-04}
+}
+@inproceedings{jeong2020casino,
+  author    = {Ipoom Jeong and S. Park and C. Lee and Won Woo Ro},
+  title     = {{CASINO} Core Microarchitecture: Generating Out-of-Order Schedules Using Cascaded In-Order Scheduling Windows},
+  booktitle = {Proc. IEEE International Symposium on High Performance Computer Architecture (HPCA)},
+  pages     = {383--396},
+  year      = {2020},
+  note      = {verified 2026-12-04; expand the co-authors' first names from IEEE Xplore}
+}
+@inproceedings{jeong2022ballerino,
+  author    = {Ipoom Jeong and Jiwon Lee and Myung Kuk Yoon and Won Woo Ro},
+  title     = {Reconstructing Out-of-Order Issue Queue},
+  booktitle = {Proc. 55th IEEE/ACM International Symposium on Microarchitecture (MICRO)},
+  pages     = {144--161},
+  year      = {2022},
+  doi       = {10.1109/MICRO56248.2022.00023},
+  note      = {verified 2026-12-04}
+}
+@inproceedings{carlson2015loadslice,
+  author    = {Trevor E. Carlson and Wim Heirman and Osman Allam and Stefanos Kaxiras and Lieven Eeckhout},
+  title     = {The Load Slice Core Microarchitecture},
+  booktitle = {Proc. 42nd Annual International Symposium on Computer Architecture (ISCA)},
+  year      = {2015}
+}
+@inproceedings{kumar2019freeway,
+  author    = {Rakesh Kumar and Mehdi Alipour and David Black-Schaffer},
+  title     = {Freeway: Maximizing {MLP} for Slice-Out-of-Order Execution},
+  booktitle = {Proc. IEEE International Symposium on High Performance Computer Architecture (HPCA)},
+  year      = {2019}
+}
+@inproceedings{lakshminarasimhan2020fsc,
+  author    = {Kartik Lakshminarasimhan and Ajeya Naithani and Josu{\'e} Feliu and Lieven Eeckhout},
+  title     = {The Forward Slice Core Microarchitecture},
+  booktitle = {Proc. International Conference on Parallel Architectures and Compilation Techniques (PACT)},
+  year      = {2020}
+}
+@inproceedings{farkas1997multicluster,
+  author    = {Keith I. Farkas and Paul Chow and Norman P. Jouppi and Zvonko Vranesic},
+  title     = {The Multicluster Architecture: Reducing Cycle Time Through Partitioning},
+  booktitle = {Proc. 30th Annual International Symposium on Microarchitecture (MICRO)},
+  year      = {1997}
+}
+@inproceedings{canal2000lowcomplexity,
+  author    = {Ram{\'o}n Canal and Antonio Gonz{\'a}lez},
+  title     = {A Low-Complexity Issue Logic},
+  booktitle = {Proc. 14th International Conference on Supercomputing (ICS)},
+  year      = {2000}
+}
+@inproceedings{michaud2001prescheduling,
+  author    = {Pierre Michaud and Andr{\'e} Seznec},
+  title     = {Data-Flow Prescheduling for Large Instruction Windows in Out-of-Order Processors},
+  booktitle = {Proc. 7th International Symposium on High-Performance Computer Architecture (HPCA)},
+  year      = {2001}
+}
+@inproceedings{kim2002ildp,
+  author    = {Ho-Seop Kim and James E. Smith},
+  title     = {An Instruction Set and Microarchitecture for Instruction Level Distributed Processing},
+  booktitle = {Proc. 29th Annual International Symposium on Computer Architecture (ISCA)},
+  year      = {2002}
+}
+@inproceedings{raasch2002chains,
+  author    = {Steven E. Raasch and Nathan L. Binkert and Steven K. Reinhardt},
+  title     = {A Scalable Instruction Queue Design Using Dependence Chains},
+  booktitle = {Proc. 29th Annual International Symposium on Computer Architecture (ISCA)},
+  year      = {2002}
+}
+
+% ---------------------------------------------------------------- 2. Renaming
+@article{tomasulo1967,
+  author  = {Robert M. Tomasulo},
+  title   = {An Efficient Algorithm for Exploiting Multiple Arithmetic Units},
+  journal = {IBM Journal of Research and Development},
+  volume  = {11},
+  number  = {1},
+  pages   = {25--33},
+  year    = {1967}
+}
+@article{keller1975lookahead,
+  author  = {Robert M. Keller},
+  title   = {Look-Ahead Processors},
+  journal = {ACM Computing Surveys},
+  volume  = {7},
+  number  = {4},
+  pages   = {177--195},
+  year    = {1975}
+}
+@article{yeager1996r10000,
+  author  = {Kenneth C. Yeager},
+  title   = {The {MIPS} {R10000} Superscalar Microprocessor},
+  journal = {IEEE Micro},
+  volume  = {16},
+  number  = {2},
+  pages   = {28--41},
+  year    = {1996}
+}
+@article{kessler1999alpha21264,
+  author  = {Richard E. Kessler},
+  title   = {The {Alpha} 21264 Microprocessor},
+  journal = {IEEE Micro},
+  volume  = {19},
+  number  = {2},
+  pages   = {24--36},
+  year    = {1999}
+}
+@article{hinton2001pentium4,
+  author  = {Glenn Hinton and Dave Sager and Mike Upton and Darrell Boggs and Doug Carmean and Alan Kyker and Patrice Roussel},
+  title   = {The Microarchitecture of the {Pentium} 4 Processor},
+  journal = {Intel Technology Journal},
+  volume  = {5},
+  number  = {1},
+  year    = {2001}
+}
+@inproceedings{aasaraai2009cfc,
+  author    = {Kaveh Aasaraai and Andreas Moshovos},
+  title     = {Towards a Viable Out-of-Order Soft Core: Copy-Free, Checkpointed Register Renaming},
+  booktitle = {Proc. International Conference on Field Programmable Logic and Applications (FPL)},
+  year      = {2009},
+  note      = {verified 2026-12-04}
+}
+
+% ---------------------------------------------------------------- 3. Precise state, group commit, ROB alternatives
+@article{smith1988precise,
+  author  = {James E. Smith and Andrew R. Pleszkun},
+  title   = {Implementing Precise Interrupts in Pipelined Processors},
+  journal = {IEEE Transactions on Computers},
+  volume  = {37},
+  number  = {5},
+  pages   = {562--573},
+  year    = {1988},
+  note    = {conference version: ISCA 1985}
+}
+@inproceedings{hwu1987checkpoint,
+  author    = {Wen-mei W. Hwu and Yale N. Patt},
+  title     = {Checkpoint Repair for Out-of-Order Execution Machines},
+  booktitle = {Proc. 14th Annual International Symposium on Computer Architecture (ISCA)},
+  year      = {1987}
+}
+@article{sohi1990ruu,
+  author  = {Gurindar S. Sohi},
+  title   = {Instruction Issue Logic for High-Performance, Interruptible, Multiple Functional Unit, Pipelined Computers},
+  journal = {IEEE Transactions on Computers},
+  volume  = {39},
+  number  = {3},
+  pages   = {349--359},
+  year    = {1990}
+}
+@article{tendler2002power4,
+  author  = {J. M. Tendler and J. S. Dodson and J. S. {Fields, Jr.} and H. Le and B. Sinharoy},
+  title   = {{POWER4} System Microarchitecture},
+  journal = {IBM Journal of Research and Development},
+  volume  = {46},
+  number  = {1},
+  pages   = {5--26},
+  year    = {2002},
+  note    = {verified 2026-12-04}
+}
+@inproceedings{akkary2003cpr,
+  author    = {Haitham Akkary and Ravi Rajwar and Srikanth T. Srinivasan},
+  title     = {Checkpoint Processing and Recovery: Towards Scalable Large Instruction Window Processors},
+  booktitle = {Proc. 36th Annual IEEE/ACM International Symposium on Microarchitecture (MICRO)},
+  year      = {2003},
+  note      = {verified 2026-12-04}
+}
+@inproceedings{cristal2004oooc,
+  author    = {Adri{\'a}n Cristal and Daniel Ortega and Josep Llosa and Mateo Valero},
+  title     = {Out-of-Order Commit Processors},
+  booktitle = {Proc. 10th International Symposium on High Performance Computer Architecture (HPCA)},
+  pages     = {48--59},
+  year      = {2004},
+  note      = {verified 2026-12-04}
+}
+@article{cristal2004kilo,
+  author  = {Adri{\'a}n Cristal and Oliverio J. Santana and Mateo Valero and Jos{\'e} F. Mart{\'i}nez},
+  title   = {Toward Kilo-Instruction Processors},
+  journal = {ACM Transactions on Architecture and Code Optimization},
+  volume  = {1},
+  number  = {4},
+  year    = {2004},
+  note    = {verified 2026-12-04}
+}
+@article{petit2009vb,
+  author  = {Salvador Petit and Julio Sahuquillo and Pedro L{\'o}pez and Rafael Ubal and Jos{\'e} Duato},
+  title   = {A Complexity-Effective Out-of-Order Retirement Microarchitecture},
+  journal = {IEEE Transactions on Computers},
+  year    = {2009},
+  note    = {authors and year verified 2026-12-04; check the exact title, volume and pages}
+}
+@inproceedings{hajiabadi2021noreba,
+  author    = {Ali Hajiabadi and Andreas Diavastos and Trevor E. Carlson},
+  title     = {{NOREBA}: A Compiler-Informed Non-Speculative Out-of-Order Commit Processor},
+  booktitle = {Proc. 26th ACM International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS)},
+  pages     = {182--193},
+  year      = {2021},
+  doi       = {10.1145/3445814.3446726},
+  note      = {verified 2026-12-04}
+}
+@article{burger2004trips,
+  author  = {Doug Burger and Stephen W. Keckler and Kathryn S. McKinley and others},
+  title   = {Scaling to the End of Silicon with {EDGE} Architectures},
+  journal = {IEEE Computer},
+  volume  = {37},
+  number  = {7},
+  pages   = {44--55},
+  year    = {2004}
+}
+@article{papworth1996p6,
+  author  = {David B. Papworth},
+  title   = {Tuning the {Pentium Pro} Microarchitecture},
+  journal = {IEEE Micro},
+  volume  = {16},
+  number  = {2},
+  pages   = {8--15},
+  year    = {1996}
+}
+@inproceedings{kocher2019spectre,
+  author    = {Paul Kocher and others},
+  title     = {Spectre Attacks: Exploiting Speculative Execution},
+  booktitle = {Proc. IEEE Symposium on Security and Privacy (S\&P)},
+  year      = {2019}
+}
+@inproceedings{weisse2019nda,
+  author    = {Ofir Weisse and Ian Neal and Kevin Loughlin and Thomas F. Wenisch and Baris Kasikci},
+  title     = {{NDA}: Preventing Speculative Execution Attacks at Their Source},
+  booktitle = {Proc. 52nd IEEE/ACM International Symposium on Microarchitecture (MICRO)},
+  year      = {2019}
+}
+@inproceedings{yu2019stt,
+  author    = {Jiyong Yu and Mengjia Yan and Artem Khyzha and Adam Morrison and Josep Torrellas and Christopher W. Fletcher},
+  title     = {Speculative Taint Tracking ({STT}): A Comprehensive Protection for Speculatively Accessed Data},
+  booktitle = {Proc. 52nd IEEE/ACM International Symposium on Microarchitecture (MICRO)},
+  year      = {2019}
+}
+@inproceedings{sakalis2019dom,
+  author    = {Christos Sakalis and Stefanos Kaxiras and Alberto Ros and Alexandra Jimborean and Magnus Sj{\"a}lander},
+  title     = {Efficient Invisible Speculative Execution through Selective Delay and Value Prediction},
+  booktitle = {Proc. 46th Annual International Symposium on Computer Architecture (ISCA)},
+  year      = {2019}
+}
+
+% ---------------------------------------------------------------- 4. Branch prediction
+@inproceedings{smith1981branch,
+  author    = {James E. Smith},
+  title     = {A Study of Branch Prediction Strategies},
+  booktitle = {Proc. 8th Annual International Symposium on Computer Architecture (ISCA)},
+  year      = {1981}
+}
+@inproceedings{yeh1991twolevel,
+  author    = {Tse-Yu Yeh and Yale N. Patt},
+  title     = {Two-Level Adaptive Training Branch Prediction},
+  booktitle = {Proc. 24th Annual International Symposium on Microarchitecture (MICRO)},
+  year      = {1991}
+}
+@techreport{mcfarling1993combining,
+  author      = {Scott McFarling},
+  title       = {Combining Branch Predictors},
+  institution = {Digital Equipment Corporation, Western Research Laboratory},
+  number      = {TN-36},
+  year        = {1993}
+}
+@article{seznec2006tage,
+  author  = {Andr{\'e} Seznec and Pierre Michaud},
+  title   = {A Case for (Partially) {TAgged} {GEometric} History Length Branch Prediction},
+  journal = {Journal of Instruction-Level Parallelism},
+  volume  = {8},
+  year    = {2006}
+}
+@inproceedings{seznec2011newtage,
+  author    = {Andr{\'e} Seznec},
+  title     = {A New Case for the {TAGE} Branch Predictor},
+  booktitle = {Proc. 44th Annual IEEE/ACM International Symposium on Microarchitecture (MICRO)},
+  year      = {2011}
+}
+@inproceedings{kaeli1991ras,
+  author    = {David R. Kaeli and Philip G. Emma},
+  title     = {Branch History Table Prediction of Moving Target Branches Due to Subroutine Returns},
+  booktitle = {Proc. 18th Annual International Symposium on Computer Architecture (ISCA)},
+  pages     = {34--42},
+  year      = {1991},
+  doi       = {10.1145/115953.115957},
+  note      = {verified 2026-12-04}
+}
+
+% ---------------------------------------------------------------- 5. FPGA multi-ported memory (LVT)
+@inproceedings{laforest2010lvt,
+  author    = {Charles Eric LaForest and J. Gregory Steffan},
+  title     = {Efficient Multi-Ported Memories for {FPGAs}},
+  booktitle = {Proc. 18th ACM/SIGDA International Symposium on Field Programmable Gate Arrays (FPGA)},
+  year      = {2010},
+  note      = {verified 2026-12-04}
+}
+@inproceedings{laforest2012xor,
+  author    = {Charles Eric LaForest and Ming G. Liu and Emma Rae Rapati and J. Gregory Steffan},
+  title     = {Multi-Ported Memories for {FPGAs} via {XOR}},
+  booktitle = {Proc. ACM/SIGDA International Symposium on Field Programmable Gate Arrays (FPGA)},
+  year      = {2012},
+  note      = {verified 2026-12-04; check the third author's full name}
+}
+@article{laforest2014composing,
+  author  = {Charles Eric LaForest and others and J. Gregory Steffan},
+  title   = {Composing Multi-Ported Memories on {FPGAs}},
+  journal = {ACM Transactions on Reconfigurable Technology and Systems (TRETS)},
+  year    = {2014},
+  note    = {title, venue and year verified 2026-12-04; fill in the full author list}
+}
+@inproceedings{abdelhadi2014ilvt,
+  author    = {Ameer M. S. Abdelhadi and Guy G. F. Lemieux},
+  title     = {Modular Multi-Ported {SRAM}-Based Memories},
+  booktitle = {Proc. ACM/SIGDA International Symposium on Field Programmable Gate Arrays (FPGA)},
+  year      = {2014},
+  note      = {authors and venue verified 2026-12-04; check the title}
+}
+
+% ---------------------------------------------------------------- 6. OoO soft processors
+@phdthesis{wong2017thesis,
+  author = {Henry Wong},
+  title  = {A Superscalar Out-of-Order x86 Soft Processor for {FPGA}},
+  school = {University of Toronto},
+  year   = {2017},
+  note   = {verified 2026-12-04}
+}
+@inproceedings{mashimo2019rsd,
+  author    = {Susumu Mashimo and Akifumi Fujita and Reoma Matsuo and Seiya Akaki and Akifumi Fukuda and Toru Koizumi and Junichiro Kadomoto and Hidetsugu Irie and Masahiro Goshima and Koji Inoue and Ryota Shioya},
+  title     = {An Open Source {FPGA}-Optimized Out-of-Order {RISC-V} Soft Processor},
+  booktitle = {Proc. International Conference on Field-Programmable Technology (FPT)},
+  pages     = {63--71},
+  year      = {2019},
+  note      = {verified 2026-12-04}
+}
+
+% ---------------------------------------------------------------- 7. Carryless multiply
+@article{wallace1964,
+  author  = {C. S. Wallace},
+  title   = {A Suggestion for a Fast Multiplier},
+  journal = {IEEE Transactions on Electronic Computers},
+  volume  = {EC-13},
+  number  = {1},
+  pages   = {14--17},
+  year    = {1964}
+}
+@article{dadda1965,
+  author  = {Luigi Dadda},
+  title   = {Some Schemes for Parallel Multipliers},
+  journal = {Alta Frequenza},
+  volume  = {34},
+  pages   = {349--356},
+  year    = {1965}
+}
+@manual{riscv2021bitmanip,
+  title        = {{RISC-V} Bit-Manipulation {ISA}-extensions, Version 1.0.0},
+  organization = {RISC-V International},
+  year         = {2021}
+}
+@manual{riscv_unpriv,
+  title        = {The {RISC-V} Instruction Set Manual, Volume {I}: Unprivileged {ISA}},
+  organization = {RISC-V International}
+}
+@techreport{gopal2009crc,
+  author      = {Vinodh Gopal and Erdinc Ozturk and Jim Guilford and Gil Wolrich and Wajdi Feghali and Martin Dixon and Deniz Karakoyunlu},
+  title       = {Fast {CRC} Computation for Generic Polynomials Using {PCLMULQDQ} Instruction},
+  institution = {Intel Corporation},
+  type        = {White paper},
+  number      = {323102},
+  year        = {2009},
+  note        = {verified 2026-12-04}
+}
+@techreport{gueron2010clmul,
+  author      = {Shay Gueron and Michael E. Kounavis},
+  title       = {{Intel} Carry-Less Multiplication Instruction and its Usage for Computing the {GCM} Mode},
+  institution = {Intel Corporation},
+  type        = {White paper},
+  year        = {2010}
+}
+@article{karatsuba1962,
+  author  = {A. Karatsuba and Yu. Ofman},
+  title   = {Multiplication of Multidigit Numbers on Automata},
+  journal = {Soviet Physics Doklady},
+  volume  = {7},
+  pages   = {595--596},
+  year    = {1963},
+  note    = {Russian original 1962}
+}
+
+% ---------------------------------------------------------------- 8. Comparators, benchmarks, tools
+@techreport{celio2015boom,
+  author      = {Christopher Celio and David A. Patterson and Krste Asanovi{\'c}},
+  title       = {The {Berkeley} Out-of-Order Machine ({BOOM}): An Industry-Competitive, Synthesizable, Parameterized {RISC-V} Processor},
+  institution = {EECS Department, University of California, Berkeley},
+  number      = {UCB/EECS-2015-167},
+  year        = {2015}
+}
+@inproceedings{zhao2020sonicboom,
+  author    = {Jerry Zhao and Ben Korpan and Abraham Gonzalez and Krste Asanovi{\'c}},
+  title     = {{SonicBOOM}: The 3rd Generation {Berkeley} Out-of-Order Machine},
+  booktitle = {Fourth Workshop on Computer Architecture Research with {RISC-V} (CARRV)},
+  year      = {2020},
+  note      = {verified 2026-12-04}
+}
+@article{amid2020chipyard,
+  author  = {Alon Amid and others},
+  title   = {Chipyard: Integrated Design, Simulation, and Implementation Framework for Custom {SoCs}},
+  journal = {IEEE Micro},
+  volume  = {40},
+  number  = {4},
+  pages   = {10--21},
+  year    = {2020}
+}
+@misc{papon_naxriscv,
+  author       = {Charles Papon},
+  title        = {{NaxRiscv}},
+  howpublished = {\url{https://github.com/SpinalHDL/NaxRiscv}}
+}
+@misc{papon_vexriscv,
+  author       = {Charles Papon},
+  title        = {{VexRiscv}},
+  howpublished = {\url{https://github.com/SpinalHDL/VexRiscv}}
+}
+@misc{wolf_picorv32,
+  author       = {Claire Wolf},
+  title        = {{PicoRV32}},
+  howpublished = {\url{https://github.com/YosysHQ/picorv32}}
+}
+@misc{eembc_coremark,
+  author       = {{EEMBC}},
+  title        = {{CoreMark}},
+  howpublished = {\url{https://github.com/eembc/coremark}}
+}
+@misc{embench,
+  author       = {David Patterson and Jeremy Bennett and Palmer Dabbelt and Cesare Garlati and G. S. Madhusudan},
+  title        = {Embench: Recruiting for the Long Overdue and Deserved Demise of {Dhrystone} as a Benchmark for Embedded Computing},
+  howpublished = {\url{https://github.com/embench/embench-iot}},
+  note         = {authors and title verified 2026-12-04; take the venue and year from the repository's own reference}
+}
+
+% ---------------------------------------------------------------- 9. colemark2k kernels
+% One entry per algorithm a kernel implements. The kernels are original code, except polyxor32,
+% which is a port. Kernels with no entry (div, rem, factorial, matmul, tenmul, sieve) are textbook loops.
+% Cited from memory: confirm each on its publisher's page before submitting.
+
+% astar
+@article{hart1968astar,
+  author  = {Peter E. Hart and Nils J. Nilsson and Bertram Raphael},
+  title   = {A Formal Basis for the Heuristic Determination of Minimum Cost Paths},
+  journal = {IEEE Transactions on Systems Science and Cybernetics},
+  volume  = {4},
+  number  = {2},
+  pages   = {100--107},
+  year    = {1968}
+}
+% sjeng
+@article{knuth1975alphabeta,
+  author  = {Donald E. Knuth and Ronald W. Moore},
+  title   = {An Analysis of Alpha-Beta Pruning},
+  journal = {Artificial Intelligence},
+  volume  = {6},
+  number  = {4},
+  pages   = {293--326},
+  year    = {1975}
+}
+% gzip
+@article{ziv1977lz77,
+  author  = {Jacob Ziv and Abraham Lempel},
+  title   = {A Universal Algorithm for Sequential Data Compression},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {23},
+  number  = {3},
+  pages   = {337--343},
+  year    = {1977}
+}
+@misc{rfc1951,
+  author       = {L. Peter Deutsch},
+  title        = {{DEFLATE} Compressed Data Format Specification version 1.3},
+  howpublished = {RFC 1951},
+  year         = {1996}
+}
+% huffman (and gzip's entropy stage)
+@article{huffman1952,
+  author  = {David A. Huffman},
+  title   = {A Method for the Construction of Minimum-Redundancy Codes},
+  journal = {Proceedings of the IRE},
+  volume  = {40},
+  number  = {9},
+  pages   = {1098--1101},
+  year    = {1952}
+}
+% fft
+@article{cooley1965fft,
+  author  = {James W. Cooley and John W. Tukey},
+  title   = {An Algorithm for the Machine Calculation of Complex {Fourier} Series},
+  journal = {Mathematics of Computation},
+  volume  = {19},
+  number  = {90},
+  pages   = {297--301},
+  year    = {1965}
+}
+% qfptrig
+@article{volder1959cordic,
+  author  = {Jack E. Volder},
+  title   = {The {CORDIC} Trigonometric Computing Technique},
+  journal = {IRE Transactions on Electronic Computers},
+  volume  = {EC-8},
+  number  = {3},
+  pages   = {330--334},
+  year    = {1959}
+}
+% perlin2d, perlin3d
+@inproceedings{perlin1985,
+  author    = {Ken Perlin},
+  title     = {An Image Synthesizer},
+  booktitle = {Proc. SIGGRAPH '85 (Computer Graphics 19(3))},
+  pages     = {287--296},
+  year      = {1985}
+}
+@article{perlin2002,
+  author  = {Ken Perlin},
+  title   = {Improving Noise},
+  journal = {ACM Transactions on Graphics (Proc. SIGGRAPH 2002)},
+  volume  = {21},
+  number  = {3},
+  pages   = {681--682},
+  year    = {2002}
+}
+% cfd
+@inproceedings{stam1999,
+  author    = {Jos Stam},
+  title     = {Stable Fluids},
+  booktitle = {Proc. SIGGRAPH '99},
+  pages     = {121--128},
+  year      = {1999}
+}
+% hmmer
+@article{viterbi1967,
+  author  = {Andrew J. Viterbi},
+  title   = {Error Bounds for Convolutional Codes and an Asymptotically Optimum Decoding Algorithm},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {13},
+  number  = {2},
+  pages   = {260--269},
+  year    = {1967}
+}
+@article{eddy1998,
+  author  = {Sean R. Eddy},
+  title   = {Profile Hidden {Markov} Models},
+  journal = {Bioinformatics},
+  volume  = {14},
+  number  = {9},
+  pages   = {755--763},
+  year    = {1998}
+}
+% espresso
+@book{brayton1984,
+  author    = {Robert K. Brayton and Gary D. Hachtel and Curtis T. McMullen and Alberto L. Sangiovanni-Vincentelli},
+  title     = {Logic Minimization Algorithms for {VLSI} Synthesis},
+  publisher = {Kluwer Academic Publishers},
+  year      = {1984}
+}
+% rgx
+@book{kernighan1999tpop,
+  author    = {Brian W. Kernighan and Rob Pike},
+  title     = {The Practice of Programming},
+  publisher = {Addison-Wesley},
+  year      = {1999}
+}
+% radon
+@article{radon1917,
+  author  = {Johann Radon},
+  title   = {{\"U}ber die {Bestimmung} von {Funktionen} durch ihre {Integralwerte} l{\"a}ngs gewisser {Mannigfaltigkeiten}},
+  journal = {Berichte {\"u}ber die Verhandlungen der K{\"o}niglich-S{\"a}chsischen Gesellschaft der Wissenschaften zu Leipzig, Math.-Phys. Klasse},
+  volume  = {69},
+  pages   = {262--277},
+  year    = {1917}
+}
+% fnv1a
+@misc{fnv,
+  author       = {Glenn Fowler and Landon Curt Noll and Kiem-Phong Vo and Donald Eastlake},
+  title        = {The {FNV} Non-Cryptographic Hash Algorithm},
+  howpublished = {IETF Internet-Draft draft-eastlake-fnv},
+  note         = {check the latest draft revision and year}
+}
+% crc32
+@manual{ieee8023,
+  organization = {IEEE},
+  title        = {{IEEE} Standard for {Ethernet} ({IEEE} Std 802.3)},
+  note         = {source of the CRC-32 polynomial 0x04C11DB7 (reflected 0xEDB88320); cite the edition you used}
+}
+% karatsuba: karatsuba1962 in section 7
+% polyxor32 (ported code, zlib licence)
+@misc{peters_polyxor,
+  author       = {Orson Peters},
+  title        = {{PolyXOR128}},
+  howpublished = {\url{https://github.com/orlp/polyxor}},
+  year         = {2026},
+  note         = {zlib licence; verified 2026-12-04}
+}
+% libquantum
+@book{nielsen2000,
+  author    = {Michael A. Nielsen and Isaac L. Chuang},
+  title     = {Quantum Computation and Quantum Information},
+  publisher = {Cambridge University Press},
+  year      = {2000}
+}
+% libavif
+@manual{av1spec,
+  organization = {Alliance for Open Media},
+  title        = {{AV1} Bitstream \& Decoding Process Specification},
+  year         = {2019}
+}
+@incollection{paeth1991,
+  author    = {Alan W. Paeth},
+  title     = {Image File Compression Made Easy},
+  booktitle = {Graphics Gems {II}},
+  editor    = {James Arvo},
+  publisher = {Academic Press},
+  pages     = {93--100},
+  year      = {1991}
+}
+@article{ahmed1974dct,
+  author  = {Nasir Ahmed and T. Natarajan and K. R. Rao},
+  title   = {Discrete Cosine Transform},
+  journal = {IEEE Transactions on Computers},
+  volume  = {C-23},
+  number  = {1},
+  pages   = {90--93},
+  year    = {1974}
+}
+@manual{bt601,
+  organization = {ITU-R},
+  title        = {Recommendation {BT.601}: Studio Encoding Parameters of Digital Television for Standard 4:3 and Wide-Screen 16:9 Aspect Ratios}
+}

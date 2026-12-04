@@ -1,0 +1,21 @@
+R cpu2 statemate 0 1021310 -
+R cpu2 edn 0 1634716 -
+R cpu2 slre 0 1704627 -
+R cpu2 sglib-combined 0 1740566 -
+R cpu2 nettle-sha256 0 1876330 -
+R cpu2 qrduino 0 1804582 -
+R cpu2 ud 0 1906814 -
+R cpu2 nsichneu 0 2097841 -
+R cpu2 nettle-aes 0 2276778 -
+R cpu2 huffbench 0 1337936 -
+R cpu2 picojpeg 0 2155134 -
+R cpu2 matmult-int 0 1956637 -
+R cpu2 crc32 0 2611907 -
+R cpu2 aha-mont64 0 2306477 -
+R cpu2 wikisort 0 1612385 -
+R cpu2 minver 0 6968986 -
+R cpu2 st 0 10808751 -
+R cpu2 nbody 0 9665303 -
+R cpu2 cubic 0 17291693 -
+DONE
+DONE

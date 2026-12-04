@@ -1,0 +1,5 @@
+R cpu2 coremark 0 1825819 -
+R pico coremark 0 10952755 2880523
+R vex coremark 0 3822962 2880523
+R nax coremark 0 2153501 2880523
+R boom coremark 0 1719502 3349151
