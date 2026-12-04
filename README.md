@@ -265,6 +265,12 @@ The full lineage BibTeX is located in [`docs/references.bib`](docs/references.bi
 
 **Code by others.** [`generic_FIFO.vhdl`](src/generic_FIFO.vhdl) is by Dr. Larry Pyeatt, who gave it out as free-use code a few semesters ago. `colemark2k/polyxor32.c` is ported from Orson Peters' PolyXOR128 (see [colemark2k](#colemark2k)).
 
+### Further Work
+- Caches and stuff
+- Making the timing not suck (mostly the PRF's fault)
+- Tightening my bench suite
+- SIMD extensions / Vector Unit
+
 ### Citing Zoltraak
 
 A paper is in preparation. Until it's out, please cite this repository:
