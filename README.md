@@ -23,15 +23,15 @@ South Dakota School of Mines &amp; Technology
 
 ---
 
-Zoltraak is a 3-wide, out-of-order RV32I core that **commits in groups**. Instead of retiring instructions one by one from a reorder buffer, it keeps in-flight instructions in order by group, holds results only for the group at the head (the *commit station*), and retires that whole group in one cycle. 
-
-I designed it from my own sketches (shown [below](#from-sketch-to-silicon)) and wrote it in VHDL. It runs on a Nexys A7-100T FPGA, where it passes CoreMark and my own 25-kernel suite, colemark2k. It also passes Embench-IoT in simulation of its RTL, because Embench needs more memory than the board has.
-
-> **Where it started.** Zoltraak began as a CENG 325 assignment at South Dakota School of Mines &amp; Technology: a single-cycle, in-order RV32I core, with the ALU from an earlier project. The out-of-order design is my own work on top of it. The top-level entity's ports and bus protocol are still the assignment's, and the few lines in `cpu32.vhdl` that came with it are marked `(PROFESSOR)`. The course's assignment text, testbench and provided components are not in this repository.
-
 <div align="center">
 <img src="docs/zoltraak_z10k.svg" alt="Zoltraak Z10k block diagram" width="100%">
 </div>
+
+Zoltraak is a 3-wide, out-of-order RV32I core that **commits in groups**. Instead of retiring instructions one by one from a reorder buffer, it keeps in-flight instructions in order by group, holds results only for the group at the head (the *commit station*), and retires that whole group in one cycle. 
+
+I designed it from my own sketches (shown [below](#from-sketch-to-silicon)) and wrote it in VHDL. It runs on a Nexys A7-100T FPGA, where it passes CoreMark and my own 25-kernel suite, colemark2k (see [colemark2k](#colemark2k)). It also passes Embench-IoT in simulation of its RTL, because Embench needs more memory than the board has.
+
+> **Where it started.** Zoltraak began as a CENG 325 assignment at South Dakota School of Mines &amp; Technology: a single-cycle, in-order RV32I core, with the ALU from an earlier project. The out-of-order design is my own work on top of it. The top-level entity's ports and bus protocol are still the assignment's, and the few lines in `cpu32.vhdl` that came with it are marked `(PROFESSOR)`. The course's assignment text, testbench and provided components are not in this repository.
 
 ## Contents
 
@@ -206,12 +206,13 @@ All 19 benchmarks, with the C unmodified. Every run passes Embench's own `verify
 
 ### colemark2k
 
-My own suite of 25 kernels, in [`colemark2k/`](colemark2k), written mostly for my own use cases and to exercise the carryless multipliers in the heavy ALUs. Each kernel has 17 speed instances with different seeds, and every result is checked against a golden output. Zoltraak's runs are from the board, and all of them pass. Each of the other cores runs every instance twice:
+My own suite of 25 kernels, in [`colemark2k/`](colemark2k), written mostly for **my own use cases and to exercise the carryless multiplier**s in the heavy ALUs. Each kernel has 17 speed instances with different seeds, and every result is checked against a golden output. Zoltraak's runs are from the board, and all of them pass. Each of the other cores runs every instance twice:
 - **cold:** straight from reset.
 - **warm:** again straight after, with caches and predictors trained.
 
-Zoltraak has no caches, and its runs are from reset. Results, including the 12 throughput instances per kernel that the tables below don't use: [`logs/colemark2k`](logs/colemark2k).
+Zoltraak has no caches, and its runs are from reset. Results, including the 12 throughput instances per kernel that the tables below don't use: [`logs/colemark2k`](logs/colemark2k). See [Further Work](#further-work).
 
+> [!NOTE]
 > **These are not SPEC benchmarks.** Some kernels share their names with SPEC CPU programs: `astar`, `sjeng`, `gzip`, `libquantum`, `hmmer` and `espresso`. Each is a small kernel I wrote myself, modelled on what that program does (A\* search, alpha-beta game-tree search, LZ77 and Huffman, quantum gate simulation, profile-HMM Viterbi, two-level logic minimization). None of them contains SPEC code, and their results are not comparable to SPEC scores. Likewise, `libavif` is named after the AOMedia library but is my own small AVIF-style encode and decode, with none of the library's code.
 
 `polyxor32` is an altered 32-bit port of Orson Peters' [PolyXOR128](https://github.com/orlp/polyxor), used under the zlib licence. Its licence notice is at the top of [`polyxor32.c`](colemark2k/polyxor32.c).
@@ -315,7 +316,7 @@ Zoltraak has no caches, and its runs are from reset. Results, including the 12 t
 CoreMark 1.0 : 87.589418 / GCC15.2.1 20251122 -march=rv32i_zmmul -mabi=ilp32 -std=gnu17 -O2 -ffunction-sections -fdata-sections -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector -DITERATIONS=1000 -DPERFORMANCE_RUN=1 -DHAS_FLOAT=1 -DCM_BOARD=16000000 -Wl,--gc-sections / STACK
 ```
 
-**Every core, 10 iterations, in simulation** ([`logs/CoreMark/coremark_runs.log`](logs/CoreMark/coremark_runs.log)). The timed region starts from a cold start. CoreMark/MHz is 10 iterations × 10⁶ ÷ cycles. A 1000-iteration BOOM run is in progress.
+**Simulation Results (10 iterations each)** ([`logs/CoreMark/coremark_runs.log`](logs/CoreMark/coremark_runs.log)). The timed region starts from a cold start. CoreMark/MHz is 10 iterations × 10⁶ ÷ cycles. A 1000-iteration BOOM run is in progress.
 
 | core | cycles (10 iterations) | instructions | IPC | CoreMark/MHz |
 |---|---|---|---|---|
@@ -327,13 +328,14 @@ CoreMark 1.0 : 87.589418 / GCC15.2.1 20251122 -march=rv32i_zmmul -mabi=ilp32 -st
 
 ## Carryless multiplication (Zbc)
 
-Modern hashes and checksums (CRC, GHASH, polynomial hashes like polyxor) are built on carryless multiplication: multiplying two polynomials over GF(2), where partial products are XORed instead of added. x86 has `PCLMULQDQ`, and ARM has `PMULL` on its crypto extensions. Zoltraak implements RISC-V **Zbc** in its heavy ALUs:
+Modern hashes and checksums (polyxor, chainhash, hayahash) are built on carryless multiplication: multiplying two polynomials over GF(2), where partial products are XORed instead of added. x86 has `PCLMULQDQ` (though such hashes actually rely on the VPCLMULQDQ extension), and ARM has `PMULL` on its crypto extensions. Zoltraak implements RISC-V **Zbc** in its heavy ALUs, alongside regular multiplication:
 
-- [`kclmul.vhdl`](src/kclmul.vhdl) is my own carryless multiplier. It reduces the partial products with a tree of XOR compressors ("xorpressers", 4 inputs to 2). I looked at Karatsuba and decided against it, because at 64 bits it would hurt more than help. It produces `clmul`, `clmulh` and `clmulr` together.
+- [`kclmul.vhdl`](src/kclmul.vhdl) is my own carryless multiplier. I looked at Karatsuba and decided against it, because at 64 bits it would hurt more than help. It produces `clmul`, `clmulh` and `clmulr` together.
 - [`halu32.vhdl`](src/halu32.vhdl) is the heavy ALU. It pairs the carryless multiplier with the Zmmul multiplier (`mul`, `mulh`, `mulhsu`, `mulhu`). Decode sends every heavy op to RS5 to RS7, so heavy ops never share a station with ordinary ALU ops.
+
 - Both are written generically, so they can be widened later (for SIMD, for example) without a rework.
 
-On the three colemark2k kernels built on carryless multiply, Zoltraak runs one instruction for each carryless multiply. The other cores, which have no Zbc, run a shift-and-XOR loop in its place. These are the cycles from the colemark2k table above:
+On the three colemark2k kernels built for carryless multiply, Zoltraak runs one instruction for each carryless multiply. The other cores, which have no Zbc, run a shift-and-XOR loop in its place. These are the cycles from the colemark2k table above:
 
 | kernel | Zoltraak | BOOM cold | BOOM warm | NaxRiscv cold | NaxRiscv warm | VexRiscv cold | VexRiscv warm | PicoRV32 cold | PicoRV32 warm |
 |---|---|---|---|---|---|---|---|---|---|
@@ -347,6 +349,7 @@ There are two different Vivado builds of Zoltraak, and their numbers differ for 
 
 **1. The board build** (`prf_16_cm`). This is the core inside the board harness, on the Nexys A7-100T (XC7A100T-1CSG324C), with Vivado 2026.1. This build ran the 1000-iteration CoreMark. The colemark2k board runs used a separate bitstream, `prf_16`.
 
+> [!IMPORTANT] 
 > Yes, I'm aware that these numbers suck. It's mostly because during elaboration Vivado keeps putting the prf and branch predictor into flipflops instead of lutram. Attempts to abate this, such as implementing a switch to use lutram instead *did* help, but only marginally. I additionally attempted to pipeline the branch prediction stage and implemented naiive renaming in the fetch stage, but these came at major detriments to IPC, so I decided to keep it as is.
 
 | | |
@@ -370,8 +373,8 @@ The PRF and the predictor tables are stored in LUTRAM (see note above).
 | VexRiscv | 145 MHz (+0.064 ns) | 150 MHz (−0.024 ns) | 1,809 (0) | 1,314 | 7 | 4 |
 
 How to read these two tables together:
-- **Why Zoltraak's numbers differ between them.** They are separate Vivado runs with different surroundings. The board build places the core next to the harness, and the out-of-context build places it alone. The board build met 16 MHz; the out-of-context build failed it by 1.309 ns.
-- **Memory isn't counted the same way.** NaxRiscv's and VexRiscv's counts include their caches, which are most of their BRAM. Zoltraak has no caches, and its single-cycle memories sit outside the core, so they aren't counted. In the board build they take 10,801 LUTs.
+- **Why Zoltraak's numbers differ between them.** These are separate Vivado runs with different surroundings. The board build places the core next to the harness, and the out-of-context build places it alone. The board build met 16 MHz; the out-of-context build failed it by 1.309 ns.
+- **Memory isn't counted the same way.** NaxRiscv's and VexRiscv's counts include their caches, which are most of their BRAM. Zoltraak has no caches, and its single-cycle memories sit outside the core, so they aren't counted. In the board build they take 10,801 LUTs. See [Further Work](#further-work).
 
 ## Verification
 
@@ -381,6 +384,9 @@ How to read these two tables together:
 - **Course testbench:** the original CENG 325 grading testbench (not included here) scores 100 / 100.
 
 ## Running it
+
+> [!IMPORTANT] 
+> The reason that Zoltraak Z10k is written in VHDL is because that was expected of me for the CENG 325 assignment. 
 
 Build the core with [GHDL](https://github.com/ghdl/ghdl) (VHDL-2008). 
 
@@ -436,7 +442,7 @@ A paper is in preparation. Until it's out, please cite this repository:
 @misc{cole_zoltraak,
   author       = {Christopher J. Cole},
   title        = {Zoltraak {Z10k}: A Group-Commit Out-of-Order {RISC-V} Core},
-  year         = {TBD},
+  year         = {2026},
   howpublished = {\url{https://github.com/ef1500/zoltraak-z10k}},
   note         = {Paper in preparation}
 }
